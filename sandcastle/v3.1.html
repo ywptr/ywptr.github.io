@@ -188,7 +188,7 @@ const B=(text,action,cls='',extra='')=>`<button class="btn ${cls}" data-action="
 const badge=(text,cl='')=>`<span class="badge ${cl}">${text}</span>`;
 const navCreator=[['Home','home'],['Works','grid'],['Library','image'],['Templates','grid'],'gap',['Export','download'],['Publish & Schedule','calendar'],['Plan & Billing','card'],['Help & Guide','help'],['Settings','settings']];
 const navOperator=[['Overview','home'],['Plans & Solutions','layers'],['Launch Checklist','rocket'],['Production Projects','grid'],['Creative References','link'],['Education Hub','book'],['Classrooms & Students','users'],['Assignments & Reviews','check'],['Education AI & Branding','wand'],['AI Allowance & Top-ups','card'],['My Platform','store'],['Creative Products','film'],['AI & Providers','wand'],['Pricing & Plan Builder','chart'],['Customer Plans','card'],['Customers & Memberships','users'],['Payments & Billing','card'],['Business Analytics','chart'],['Enterprise Controls','shield'],['Team & Permissions','shield'],'gap',['My Subscription','layers'],['Launch & Growth','rocket']];
-const navPlatform=[['Overview','home'],['Plans & Solutions','layers'],['B2B Tenants','store'],['Subscriptions','card'],['Managed AI Ledger','database'],['Platform Health','chart'],['Audit & Support','shield']];
+const navPlatform=[['Overview','home'],['Plans & Solutions','layers'],['B2B Tenants','store'],['Subscriptions','card'],['Managed AI Ledger','database'],['Production Intelligence','chart'],['Platform Health','chart'],['Audit & Support','shield']];
 const ROLE={creator:{name:'Sandcastle Creator · B2C',space:'creator',brand:'Sandcastle',role:'Creator',biz:'b2c'},owner:{name:'LumaTales · Business SaaS',space:'operator',brand:'LumaTales',role:'Business Master Admin',biz:'saas'},agency:{name:'Northline · Agency Studio',space:'operator',brand:'Northline Creative',role:'Studio Admin',biz:'agency'},customer:{name:'LumaTales · End Customer',space:'creator',brand:'LumaTales',role:'Creator',biz:'end'},school:{name:'Comet · Education',space:'operator',brand:'Comet Design School',role:'Education Admin',biz:'education'},enterprise:{name:'Atlas · Enterprise SaaS',space:'operator',brand:'Atlas Content Cloud',role:'Enterprise Operator Admin',biz:'enterprise'},super:{name:'Sandcastle · Platform Admin',space:'platform',brand:'Sandcastle',role:'Platform Super Admin',biz:'platform'}};
 const S={creatorFormat:'Webtoon Series',persona:'owner',space:'creator',page:'Works',drawer:false,modal:'',toast:'',brand:'LumaTales',domain:'create.lumatales.example',color:'#7829da',features:{webtoon:true,drama:true,ads:false},service:'byok',model:{text:'MuAPI · Language Model',image:'MuAPI · Image Model',video:'MuAPI · Video Model',audio:'MuAPI · Audio Model'},product:'webtoon',unit:'episodes',included:20,bonus:200,scriptRuns:2,images:8,videoSeconds:0,audioSeconds:0,imageCost:.13,videoCost:.08,audioCost:.005,textCost:.03,retry:20,fee:4,margin:45,overhead:0,manualPrice:'',planName:'Creator Pro',published:false,trialDays:7,priceTab:'Overview',creatorFormat:'Webtoon Series',workspaceMode:'Split Workspace',editorTab:'Webtoon',storyTab:'Premise & Plot',seriesFilter:'All',storyLanguage:'Auto · follows your message',preset:'Korean Romance Drama',gallery:false,managedBalance:240,tabPlatform:'All',legalChecked:false,jobCap:5,agencyAllowance:50,agencyUsed:18,agencyTopUp:0,agencyMonthlyLimit:50,agencyTopupChoice:20,agencyProject:'Velvet Campaign',agencyTaskDraft:'',projectTasks:[{id:1,name:'Approve campaign story bible',client:'Velvet',assignee:'Jamie',status:'In Review',date:'Nov 20'},{id:2,name:'Draft Webtoon episode 2',client:'Velvet',assignee:'Taylor',status:'In Progress',date:'Nov 22'},{id:3,name:'Brand review: Ad Series',client:'Soluna',assignee:'Alex',status:'Backlog',date:'Nov 24'},{id:4,name:'Publish approved assets',client:'Soluna',assignee:'Robin',status:'Approved',date:'Nov 25'}],refUrl:'',refTranscript:'',refPurpose:'Story structure',refRights:'not_confirmed',references:[{id:1,title:'Campaign inspiration video',url:'https://www.youtube.com/watch?v=example',status:'URL saved · not transcribed',purpose:'Visual style',hasTranscript:false}],educationMode:'studio',eduTab:'Courses',eduAiMonthly:680,eduAiUsed:190,enterpriseTab:'Security'};
 const TENANT={owner:{brand:'LumaTales',domain:'create.lumatales.example',color:'#7829da'},agency:{brand:'Northline Creative',domain:'studio.northline.example',color:'#397baf'},school:{brand:'Comet Design School',domain:'studio.comet.example',color:'#7c45b5'},enterprise:{brand:'Atlas Content Cloud',domain:'studio.atlas.example',color:'#5760a8'}};
@@ -669,7 +669,252 @@ function subscriptionsAdmin(){return `${head('Platform Subscriptions','Only the 
 function ledger(){return `${head('Managed AI Ledger','Track operator prepaid balances, actual provider charges and financial exposure.',B('Review Usage Policy','managed-fees','sm'))}<div class="grid g4">${stat('Managed operators','4','Illustrative tenants')}${stat('Unspent balance liability','$1,860','Example held balances')}${stat('Provider spend','$930','Illustrative this month')}${stat('Markup hypothesis','20%','Before processing fees')}</div>${section('Tenant prepaid activity')} ${card(`<div class="table-scroll"><table class="tbl"><thead><tr><th>Operator</th><th>Prepaid balance</th><th>Provider cost</th><th>Markup</th><th>Alert</th></tr></thead><tbody>${[['StoryArc Media','$420','$155','20%','OK'],['Comet Design School','$670','$98','20%','OK'],['LumaTales','$240','$0','N/A','BYOK option'],['VideoStart','$60','$311','20%','Low balance']].map(x=>`<tr>${x.map((v,i)=>`<td>${i===4?badge(v,v==='Low balance'?'amber':'green'):v}</td>`).join('')}</tr>`).join('')}</tbody></table></div><div class="note" style="margin-top:14px">Prepaid balance movements must use an immutable ledger. Do not debit twice on retries, or permit jobs without reserved funds. Financial figures are mock data.</div>`)}`}
 function platformHealth(){return `${head('Platform Health','Operational monitoring for Vercel, data services, queues, AI providers and media storage.',badge('Simulation only','amber'))}<div class="grid g4">${stat('API availability','99.9%','Example only, not measured')}${stat('Queue depth','28','Illustrative pending jobs')}${stat('Completion time','42 sec','Illustrative average')}${stat('Alerts','2','Example warnings')}</div>${section('Service dependencies')} ${card(`<div class="table-scroll"><table class="tbl"><thead><tr><th>Service</th><th>Purpose</th><th>Demo state</th></tr></thead><tbody>${[['Vercel Frontend/API','Customer UI and routing','Healthy (mock)'],['Neon Database','App and tenant state','Healthy (mock)'],['IS & Nexus','Identity, membership and entitlements','Healthy (mock)'],['IG','Generation jobs, cost evidence','Healthy (mock)'],['MuAPI Adapter','AI model aggregation','Not connected'],['Object Storage','Media delivery and retention','Not connected']].map(x=>`<tr><td>${x[0]}</td><td>${x[1]}</td><td>${badge(x[2],x[2].includes('Healthy')?'green':'amber')}</td></tr>`).join('')}</tbody></table></div><div class="note" style="margin-top:12px">When media processing grows, workers or storage can be migrated independently while frontend and domain routing remain on Vercel.</div>`)}`}
 function auditAdmin(){return `${head('Audit & Support','Apply least privilege to platform administration, tenant support and cross-tenant operations.')}${card(`<h3>Authority boundaries</h3><div class="grid g2">${[['Global identity admin (IS)','Global identity management does not automatically grant Sandcastle platform privileges.'],['Tenant admin (Nexus)','Controls tenant memberships, tenant lifecycle and app entitlements.'],['Sandcastle platform super admin','Explicit internal app role. Can administer the platform without unrestricted access to creative content.'],['White-label master admin','App-level authority over their own tenant only. Cannot access other tenants or global settings.']].map(x=>`<div><strong>${x[0]}</strong><p class="small muted">${x[1]}</p></div>`).join('')}</div><div class="line"></div><h3>Support access controls</h3>${['Require explicit platform-admin grant.','Require customer approval for content access.','Audit every permission elevation and tenant support action.','Time-limit emergency/impersonation support sessions.','Prevent removal of the last authorized admin.'].map(x=>`<div class="checkline">${I('check','smicon')} ${x}</div>`).join('')}`)}${section('Example audit log')}${card(`<table class="tbl"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Scope</th></tr></thead><tbody>${[['10:22','Platform Admin','Viewed operator subscription','LumaTales'],['09:10','Platform Admin','Requested domain verification','StoryArc Media'],['08:48','App Admin','Updated model allowlist','Northline Creative']].map(x=>`<tr>${x.map(v=>`<td>${v}</td>`).join('')}</tr>`).join('')}</tbody></table>`)}`}
-function adminContent(){const p={'Overview':platformOverview,'Plans & Solutions':plansSolutions,'B2B Tenants':tenantAdmin,'Subscriptions':subscriptionsAdmin,'Managed AI Ledger':ledger,'Platform Health':platformHealth,'Audit & Support':auditAdmin};return (p[S.page]||platformOverview)()}
+
+/* V3.1 — Production Intelligence: platform-only concept, synthetic fixtures */
+function productionIntelligenceV31(){
+  if(!platform())return platformOverview();
+  const tabNames=['Model Performance','Cost & Efficiency','Quality & Feedback','Model Knowledge','AI Learning Insights','Model Routing Rules','Data Governance'];
+  const tab=tabNames.includes(S.piTab)?S.piTab:tabNames[0];
+  const kind=['Video','Image','Voice','Script'].includes(S.piKind)?S.piKind:'Video';
+  const period=['30 days','90 days'].includes(S.piPeriod)?S.piPeriod:'30 days';
+  const fixtures={
+    Video:[['Kling 4.0',86,1.82,1.3,420,72,'Walking / cinematic motion'],['HappyWan',79,1.25,1.6,380,96,'Multi-character motion'],['Seedance 2.5',92,6.40,1.1,160,85,'Complex cinematic shots'],['HeyGen Avatar 6',89,.82,1.2,240,61,'Audio-driven close-ups']],
+    Image:[['Qwen Image',85,.12,1.4,580,47,'Character references'],['Nano Banana',91,.18,1.2,320,38,'Selective image editing'],['GPT Image',88,.21,1.3,250,51,'Complex composition']],
+    Voice:[['ElevenLabs',94,.025,1.2,460,3,'Natural character speech'],['Gemini',79,.008,1.5,310,4,'Economical dialogue'],['OpenAI',73,.015,1.7,220,2,'Instruction-led speech'],['Qwen TTS',81,.012,1.4,180,4,'Multilingual speech']],
+    Script:[['OpenAI',90,.04,1.2,340,12,'Dialogue and scene planning'],['Alternative LLM',82,.02,1.5,180,9,'Draft refinement']]
+  };
+  const mult=period==='90 days'?3:1;
+  const rows=fixtures[kind].map(m=>({name:m[0],rate:m[1],cost:m[2],attempts:m[3],reviewed:m[4]*mult,latency:m[5],task:m[6]}));
+  const reviewed=rows.reduce((a,m)=>a+m.reviewed,0),accepted=rows.reduce((a,m)=>a+Math.round(m.reviewed*m.rate/100),0);
+  const money=n=>'const p={'Overview':platformOverview,'Plans & Solutions':plansSolutions,'B2B Tenants':tenantAdmin,'Subscriptions':subscriptionsAdmin,'Managed AI Ledger':ledger,'Production Intelligence':productionIntelligenceV31,'Platform Health':platformHealth,'Audit & Support':auditAdmin};return (p[S.page]||platformOverview)()}
+function getContent(){return creator()?creatorContent():operator()?operatorContent():adminContent()}
+function modal(){const map={
+ 'new-series':['Create a new series','Start with a story idea, choose a language and then build your series before selecting formats. This demo does not create records.'],
+ 'new-tenant':['New B2B Operator','A production tenant is created through Nexus, with a Sandcastle app entitlement, a named app administrator and a configured billing plan.'],
+ 'style':['Creative Direction','Compare story style presets. Narrative, image and video variations require review before approval.'],
+ 'advanced-settings':['Advanced Creative Settings','Configure creative direction, language, target audience and production defaults separately from the UI language.'],
+ 'customer-pricing':['Customer Pricing Preview','This is the white-label end-customer view of your operator’s published subscription catalog. Checkout must use your own merchant provider.'],
+ 'managed-fees':['Managed AI Fee Explanation','A 20% markup is calculated on provider cost. It does not equal a 20% gross margin, and payment fees, FX, refunds, retry overhead and taxes reduce contribution. Use prepaid and usage caps.'],
+ 'managed-topup':['Managed AI Prepaid Top-up','This prototype will add $100 to the simulated tenant balance. No funds will be collected or paid.'],
+ 'connect-provider':['Connect MuAPI (BYOK) — Design Flow','In production: create your own MuAPI account, submit the API key to a secure vault, validate capabilities, restrict model selection and review provider usage. No credentials are handled here.'],
+ 'payment-provider':['Operator Merchant Account','In production: connect an operator-owned payment account, complete authorization and webhooks, test a checkout, and reconcile subscription and credits. No merchant account is connected here.'],
+ 'invite-team':['Invite Team Member','Identity and tenant membership must be managed via IS/Nexus. The application grants only app-level roles and project scope. This prototype sends no invitation.'],
+ 'invite-customer':['Invite Customer','Nexus membership and Sandcastle app entitlements must be validated before access is granted. This prototype sends no invitation.'],
+ 'login-preview':['Branded Sign-in Preview','The white-label login, recovery and notification experience should use the operator brand and domain. IS remains the identity provider behind this experience.'],
+ 'continuity':['Continuity Review','Compare approved story canon, character references, timelines, and episode facts before generation or publishing. This is a design-only preview.'],
+ 'feedback':['Episode Feedback','A future review form can record a rating, output-specific feedback, and revisions without changing approved canon automatically.'],
+ 'generate-confirm':['Generation Confirmation','Before spending production allowance: show the workflow, estimated image and video usage, remaining capacity, revision policy and approval action. Operator-specific credit policies remain separate. No actual generation happens here.'],
+ 'service-outline':['Sociosight Growth Services','Optional marketing landing pages, blog automation and social publishing can be priced and activated separately.'],
+ 'billing-demo':['Billing Demo','Subscriptions, add-ons and invoices are visual design examples only. No checkout or plan changes occur.'],
+ 'publish-confirm':['Publishing Preview','Review publication settings and approval safeguards before sending content to any supported platform. No content will be published.'],
+ 'operator-settings':['Operator Settings','Configure brand email sender, support details, privacy policy, terms, localization, onboarding and customer communications.'],
+ 'invoice-demo':['Sample Platform Invoice','Platform subscriptions are owed to Sandcastle. A separate billing system handles your customers and sends funds to your own merchant account.'],
+ 'profile':['Demo Account Switcher','Change “Preview as” in the top bar to test Creator, SaaS Operator, Agency, Education or Sandcastle Super Admin permissions.'],
+ 'language':['Language Preferences','The interface defaults to English. Story language may be auto-detected and confirmed independently. No backend changes occur.'],
+ 'help-modal':['Help & Guide','This prototype shows the intended UI only. For live functionality, technical and customer support workflows must be implemented separately.'],
+ 'new-episode':['New Episode','Create an episode in the selected story, respecting the approved series plan and available usage allowance.'],
+ 'world-note':['Save World Note','World facts require validation and authorized changes to preserve continuity. This is a mockup.'],
+ 'asset-upload':['Upload Creative Asset','No files are uploaded in this demo. Production needs authorized object storage and thumbnail generation.'],
+ 'adaptation':['New Format Adaptation','Adapt an existing original story into another supported format using the shared image and video allowances.'],
+ 'billing-rules':['Platform Billing Rules','Plans, invoices, cancellations and subscription lifecycle are distinct from operator-owned end-customer transactions.'],
+ 'save-plan':['Plan Draft Saved Locally','This design prototype remembers the current plan inputs only until the page is closed. No database was updated.'],
+'new-project-demo':['Project Creation · Design Preview','In production, select an agency Client, owning workspace, project budget and permitted collaborators. No server record is created here.'],
+'reference-policy':['Video Reference Safety','Saving a YouTube/Instagram/TikTok link is bookmark-only. Transcript analysis needs actual permitted evidence and rights; the demo does not fetch or transcribe videos.'],
+'reference-proposal':['Creative Proposal · Design Preview','The user-supplied transcript would be evidence for an original story and production prompt proposal. Source excerpts and timestamps must be cited when available. No AI analysis was run.'],
+'assignment-demo':['Assignment Creation · Design Preview','A real assignment is linked to a course, instructor, scoped learner submissions and a review policy. The demo does not create or disclose student content.'],
+'preview-topup':['Agency AI Top-up · Sample','This preview will add a chosen amount to a simulated noncash AI allowance. No purchase or payment is completed.']
+};let m=map[S.modal]||['Design Preview','This button opens a concept interaction; it does not perform a live operation.'];let extra=S.modal==='preview-topup'?`<div class="note" style="margin-top:12px">Selected top-up: ${usd(S.agencyTopupChoice)} · no payment will occur.</div><div class="actions" style="margin-top:14px">${B('Simulate top-up','confirm-agency-topup','primary')}</div>`:S.modal==='style'?`<div class="section-title">Choose a creative style</div><div class="grid g2">${['Korean Romance Drama','Chinese Vertical Drama','Cinematic Fantasy','Graphic Noir','Soft Watercolor','Vibrant Anime','Documentary','Minimalist'].map(x=>`<button class="btn sm" data-action="preset" data-value="${esc(x)}" style="justify-content:start;${S.preset===x?'background:#f1e4ff;':''}">${S.preset===x?'✓ ':''}${x}</button>`).join('')}</div><div class="section-title">Preview modes</div>${tabs(['Narrative','Image','Video'],S.stylePreview||'Narrative','stylePreview')}`:S.modal==='customer-pricing'?`<div class="studio-preview" style="margin-top:14px"><div class="studio-browser">● ● ● <span class="grow" style="text-align:center">${esc(S.domain)}/pricing</span></div><div class="preview-content"><div class="fw">${esc(S.brand)} · Choose your plan</div><div class="grid g2" style="margin-top:11px">${[['Starter','$0'],[S.planName,usd(S.manualPrice!==''?Number(S.manualPrice):calcPlan().price,2)]].map(x=>`<div class="pricebox"><strong>${x[0]}</strong><div class="price">${x[1]}</div><span class="micro muted">Checkout demo only</span></div>`).join('')}</div></div></div>`:S.modal==='managed-topup'?`<div class="note green" style="margin-top:14px">Current sample prepaid balance: ${usd(S.managedBalance)}. This will simulate adding $100.</div>`:'';return `<div class="overlay" data-action="close-modal"><div class="dialog" role="dialog" aria-modal="true" aria-label="${esc(m[0])}" data-dialog><div class="row between"><h2>${m[0]}</h2><button class="btn sm" data-action="close-modal">✕</button></div><div class="line"></div><p class="sub">${m[1]}</p>${extra}<div class="actions" style="margin-top:20px;justify-content:flex-end">${S.modal==='managed-topup'?B('Simulate $100 Balance Top-up','confirm-topup','primary'):''}${B('Close','close-modal','sm')}</div></div></div>`}
+function notify(text){const el=document.getElementById('toast-slot');if(!el)return;el.innerHTML=`<div class="floater">${esc(text)}</div>`;setTimeout(()=>{if(el)el.innerHTML=''},3500)}
+function render(){document.getElementById('root').innerHTML=shell()}
+
+
+function v31action(act,val,el){
+const v=v31init(),sp=V31_SPACES.find(x=>x.id===v.space)||V31_SPACES[0];
+
+if(act==='v31-om-tab'){const s=v31OMState();s.tab=val;render();return;}
+if(act==='v31-om-new'){const s=v31OMState();s.count++;const id='new-'+s.count;s.items[s.tab].push({id,name:'New '+(s.tab==='vehicles'?'Vehicle':'Object')+' '+s.count,type:'',description:'',materials:'',views:'',revision:1});s.selection[s.tab]=id;render();return;}
+if(act==='v31-om-save'){const s=v31OMState(),x=s.items[s.tab].find(x=>x.id===s.selection[s.tab]);if(x)x.revision++;render();return;}
+if(act==='v31-om-tool'){const names=v31OMState().tab==='vehicles'?['Vehicle Bible','360 reference views','Component variants','Mobility / motion','Linked interiors']:['Object Bible','Reference views','Materials & dimensions','Variants & details','Reference from Library'];notify(names[Number(val)]+' is a UI preview; no media has been generated.');return;}
+if(act==='v31-om-library'){navigate('Library');return;}
+if(act==='v31-space'){v.importKind=null;if(!v31ProjectIndexState().active){v31ProjectIndexState().active=v31ProjectIndexState().projects[0].id;}v.space=val;v.panel='space';render();return;}
+
+if(act==='v31-story-templates'){navigate('Templates');return;}
+if(act==='v31-episode-new'){const s=v31StoryState();s.serial++;const id='ep-'+s.serial;s.episodes.push({id,title:'Episode '+s.serial,summary:'',dialogue:'',revision:1});s.selected=id;render();return;}
+if(act==='v31-episode-view'){const s=v31StoryState();if(s.episodes.some(x=>x.id===val)){s.selected=val;render();}return;}
+if(act==='v31-episode-save'){const s=v31StoryState(),ep=s.episodes.find(x=>x.id===s.selected);if(ep)ep.revision++;render();return;}
+if(act==='v31-episode-prepare'){
+const s=v31StoryState(),ep=s.episodes.find(x=>x.id===val);if(!ep)return;
+s.selected=val;v.preparedEpisodeId=val;v.sceneTab='scenes';v.space='scene';v.panel='space';
+if(!v.episodePlans)v.episodePlans={};if(!v.episodePlans[val])v.episodePlans[val]={episodeRevision:ep.revision,storyboards:[],ready:false};
+render();return;
+}
+
+if(act==='v31-build-episode'){
+const s=v31StoryState(),ep=s.episodes.find(x=>x.id===v.preparedEpisodeId);if(!ep)return;
+if(!v.episodePlans)v.episodePlans={};
+const plan=v.episodePlans[ep.id]||{storyboards:[]};
+const beats=ep.summary.split(/[.!?]+/).map(x=>x.trim()).filter(Boolean);
+const batches=Math.max(1,Math.ceil(Math.max(1,beats.length)/4));
+plan.ready=true;plan.episodeRevision=ep.revision;plan.summary='Scene plan derived from episode summary and script references; '+batches+' storyboard prompt(s) proposed.';
+plan.storyboards=Array.from({length:batches},(_,i)=>({id:'board-'+(i+1),name:'Storyboard '+(i+1),version:(plan.storyboards?.[i]?.version||0)+1,prompt:'Create one static PORTRAIT storyboard image with exactly FOUR sequential panels for '+ep.title+'. Visual beats: '+(beats.slice(i*4,i*4+4).join('; ')||ep.summary||'opening scene')+'. Preserve established characters, outfits, places and visual style. No text balloons unless explicitly requested.'}));
+v.episodePlans[ep.id]=plan;v.sceneTab='storyboards';render();return;
+}
+if(act==='v31-board-revise'){const plan=v.episodePlans?.[v.preparedEpisodeId],p=plan?.storyboards?.[Number(val)];if(p){p.version++;p.prompt+=' Refine composition and continuity while keeping four portrait storyboard panels.';}render();return;}
+if(act==='v31-prepare-generation'){notify('Generation request preview only. No AI provider called or image generated.');return;}
+if(act==='v31-scene-tab'){v.space='scene';v.panel='space';v.sceneTab=val;render();return;}
+if(act==='v31-open-scene'){v.space='scene';v.panel='space';v.sceneTab=val||'scenes';render();return;}
+if(act==='v31-webtoon-preview'){if(!v.storyboards.length){notify('Create a storyboard first.');return;}v.webtoonImages=[{id:'demo-image',panels:4}];render();return;}
+if(act==='v31-split-demo'){if(!(v.webtoonImages||[]).length)return;v.webtoonPanels=[1,2,3,4].map(i=>({id:'panel-'+i}));render();return;}
+if(act==='v31-balloon-demo'){if(!(v.webtoonPanels||[]).length)return;v.balloonDraft=true;render();return;}
+if(act==='v31-panel'){if(val==='clips'){v.space='scene';v.panel='space';v.sceneTab='clipplans';render();return;}if(['splitter','balloons'].includes(val)&&v.mode!=='webtoon')return;v.panel=val;render();return;}
+
+
+if(act==='v31-entity-create'){
+const s=v31EntityState(val),v=v31init();s.count++;const id='new-'+val+'-'+s.count;
+const common={id,sourceId:null,sourceProject:v31ProjectIndexState().active,assets:[],localVersion:1,cover:'campus'};
+s.records.push(val==='characters'?{...common,name:'New Character '+s.count,personality:'',voice:'',outfit:'Default outfit',portrait:false,turnaround:false,notes:''}:{...common,name:'New Place '+s.count,overview:'',interior:'',schematic:''});
+s.active=id;v.importKind=null;render();return;
+}
+if(act==='v31-entity-open'){const [kind,id]=String(val).split(':'),s=v31EntityState(kind);if(s.records.some(x=>x.id===id))s.active=id;v.importKind=null;render();return;}
+if(act==='v31-entity-back'){v31EntityState(val).active=null;v.importKind=null;render();return;}
+if(act==='v31-entity-import-open'){v.importKind=val;render();return;}
+if(act==='v31-entity-import-close'){v.importKind=null;render();return;}
+if(act==='v31-entity-import-apply'){
+const [kind,id]=String(val).split(':'),source=v31SharedEntityCatalog()[kind].find(x=>x.uid===id),s=v31EntityState(kind);
+if(!source||source.owner===v31ProjectIndexState().active||s.records.some(x=>x.sourceId===id))return;
+const imported={...source,id:'import-'+source.uid,sourceId:source.uid,sourceProject:source.owner,assets:[...source.assets],localVersion:1,notes:''};
+s.records.push(imported);s.active=imported.id;v.importKind=null;render();return;
+}
+if(act==='v31-entity-save'){const s=v31EntityState(val),x=s.records.find(z=>z.id===s.active);if(x)x.localVersion++;render();return;}
+if(act==='v31-place-variant'){const s=v31EntityState('places'),x=s.records.find(z=>z.id===s.active);if(x)x.localVersion++;render();return;}
+if(act==='v31-place-library'){navigate('Library');return;}
+if(act==='v31-character-new')return v31action('v31-entity-create','characters',el);
+if(act==='v31-character-portrait'){const s=v31CharacterState(),ch=s.records.find(x=>x.id===s.active);if(ch){ch.portrait=true;ch.localVersion++;}render();return;}
+if(act==='v31-character-turnaround'){const s=v31CharacterState(),ch=s.records.find(x=>x.id===s.active);if(ch){ch.turnaround=true;ch.localVersion++;}render();return;}
+if(act==='v31-character-outfit'){const s=v31CharacterState(),ch=s.records.find(x=>x.id===s.active);if(ch){ch.outfit='New outfit concept';ch.turnaround=false;ch.localVersion++;}render();return;}
+if(act==='v31-character-propose'||act==='v31-character-refine'){const s=v31CharacterState(),ch=s.records.find(x=>x.id===s.active);if(ch)ch.localVersion++;render();return;}
+if(act==='v31-character-reference'){navigate('Library');return;}
+if(act==='v31-boards-create'){v.storyboards.push({name:'Storyboard '+(v.storyboards.length+1),desc:'Provisional episode composition and clip planning',version:1});render();return;}
+if(act==='v31-boards-refine'){const x=v.storyboards[Number(val)];if(x)x.version++;render();return;}
+if(act==='v31-media-plan-preview'){if(!v.storyboards.length)return;notify('Production request preview only. No media was generated and no credits were spent.');return;}
+if(act==='v31-ref'){v.refs=!v.refs;render();return;}
+if(act==='v31-previous'){v.previous=!v.previous;render();return;}
+if(act==='v31-tool'){v.prompts[v.space]=sp.tools[Number(val)]+': '+(v.prompts[v.space]||sp.prompt);render();return;}
+if(['v31-propose','v31-refine','v31-sceneonly'].includes(act)){
+const p=(v.prompts[v.space]||sp.prompt).trim();v.version++;
+v.results[v.space]={title:act==='v31-sceneonly'?'Scene-local element retained':sp.output,version:v.version,body:act==='v31-sceneonly'?'Prototype: item retained in scene only, no reusable canon entity.':(act==='v31-refine'?'Focused revision proposed. ':'Initial proposal created. ')+'Using '+(v.refs?'selected references, ':'no attachment, ')+(v.previous?'previous revision and ':'')+'project context. Request: '+p.slice(0,210)};render();return;
+}
+}
+function v31TemplateLibraryAction(act,val){
+const t=v31templateState(),l=v31libraryState();
+if(act==='v31-tpl-tab'){t.tab=val;t.search='';render();return;}
+if(act==='v31-select-preset'){t.selections[t.tab]=val;render();return;}
+if(act==='v31-tpl-works'){navigate('Works');return;}
+if(act==='v31-template-project'){
+const n=Number(val),tpl=V31_PROJECT_TEMPLATES[n];if(!tpl)return;
+const ps=v31ProjectIndexState();ps.created++;const id='template-project-'+ps.created;
+const mode=/Ad /i.test(tpl[0])?'ad':/Reels/i.test(tpl[0])?'reels':/Webtoon|Romance|Fantasy/i.test(tpl[0])?'webtoon':'drama';
+ps.projects.unshift({id,name:tpl[0]+' '+ps.created,mode,status:'From template',cover:tpl[1],summary:tpl[2]});
+ps.active=id;S.v31={space:'story',panel:'space',mode,detail:false,stage:0,refs:false,previous:false,version:1,results:{},prompts:{},storyboards:[],clips:[]};navigate('Works');return;
+}
+if(act==='v31-asset-select'){l.selected=val;render();return;}
+if(act==='v31-asset-upload'){document.getElementById('v31-file')?.click();return;}
+if(act==='v31-asset-revise'){
+const a=l.items.find(x=>x.id===l.selected);if(!a)return;
+const prompt=(l.drafts[a.id]||'').trim();if(!prompt){notify('Enter a revision instruction first.');return;}
+a.version++;a.revisionNote=prompt;render();return;
+}
+if(act==='v31-asset-use'){S.v31=v31init();S.v31.refs=true;navigate('Works');notify('Artifact selected as sample reference in Works.');return;}
+if(act==='v31-asset-download'){const a=l.items.find(x=>x.id===l.selected);if(!a)return;const file=new Blob([JSON.stringify({title:a.name,type:a.type,version:a.version,revisionInstruction:a.revisionNote||null,note:'Mockup artifact metadata, not original media'},null,2)],{type:'application/json'});const u=URL.createObjectURL(file);const link=document.createElement('a');link.href=u;link.download='artifact-'+a.id+'.json';link.click();setTimeout(()=>URL.revokeObjectURL(u),1000);return;}
+}
+function doAction(act,val,el){
+if(act==='v31-compare-edge'){const stage=el.closest('.v31-compare')?.querySelector('.v31-compare-stage'),slider=el.closest('.v31-compare')?.querySelector('.v31-compare-slider');if(stage)stage.style.setProperty('--compare-position',val+'%');if(slider)slider.value=val;return;}
+if(act==='v31-project-back'){const ps=v31ProjectIndexState();if(ps.active&&S.v31){if(!S.v31ProjectState)S.v31ProjectState={};S.v31ProjectState[ps.active]=S.v31;}ps.active=null;render();return;}
+if(act==='v31-project-open'){
+const ps=v31ProjectIndexState(),p=ps.projects.find(x=>x.id===val);if(!p)return;
+if(!S.v31ProjectState)S.v31ProjectState={};
+if(ps.active&&S.v31)S.v31ProjectState[ps.active]=S.v31;
+ps.active=p.id;
+S.v31=S.v31ProjectState[p.id]||{space:'story',panel:'space',mode:p.mode,detail:false,stage:0,refs:false,previous:false,version:1,results:{},prompts:{},storyboards:[],clips:[]};
+render();return;
+}
+if(act==='v31-project-create'){
+const ps=v31ProjectIndexState();ps.created++;const id='new-project-'+ps.created;
+if(!S.v31ProjectState)S.v31ProjectState={};
+if(ps.active&&S.v31)S.v31ProjectState[ps.active]=S.v31;
+ps.projects.unshift({id,name:'Untitled Project '+ps.created,mode:'drama',status:'New',cover:'hero',summary:'Micro Drama · New project'});
+ps.active=id;S.v31={space:'story',panel:'space',mode:'drama',detail:false,stage:0,refs:false,previous:false,version:1,results:{},prompts:{},storyboards:[],clips:[]};render();return;
+}
+if(act==='v31-project-templates'){v31templateState().tab='projects';navigate('Templates');return;}
+if(act==='v31-chat-send'){v31SendChat();return;}
+if(act==='v31-chat-route'){v31init().space=val;navigate('Works');return;}
+if(act&&(/^(v31-tpl-|v31-select-preset|v31-asset-|v31-template-project)/).test(act))return v31TemplateLibraryAction(act,val);
+ if(act&&act.indexOf('v31-')===0)return v31action(act,val,el);
+ if(act==='agency-topup-choice'){S.agencyTopupChoice=Number(val);return render()}
+ if(act==='agency-topup'){S.modal='preview-topup';return render()}
+ if(act==='confirm-agency-topup'){S.agencyTopUp+=Number(S.agencyTopupChoice);S.modal='';render();return notify('Simulation only: '+usd(S.agencyTopupChoice)+' added to agency AI allowance. No payment occurred.')}
+ if(act==='advance-task'){const t=S.projectTasks.find(x=>x.id===Number(val));if(!t)return;const options=['Backlog','In Progress','In Review','Revision','Approved'];t.status=options[Math.min(options.length-1,options.indexOf(t.status)+1)];render();return notify('Task moved in local prototype only.')}
+ if(act==='add-task-demo'){const title=(S.agencyTaskDraft||'').trim();if(!title)return notify('Enter a task name first.');if(title.length>120)return notify('Task is too long.');S.projectTasks.push({id:Math.max(0,...S.projectTasks.map(x=>x.id))+1,name:title,client:S.agencyProject.startsWith('Velvet')?'Velvet':'Soluna',assignee:'Unassigned',status:'Backlog',date:'TBD'});S.agencyTaskDraft='';render();return notify('Task added to local board (demo only).')}
+ if(act==='education-mode'){S.educationMode=val;return render()}
+ if(act==='add-reference-demo'){const raw=(S.refUrl||'').trim();let parsed;try{parsed=new URL(raw)}catch(e){return notify('Enter a valid absolute HTTPS URL.')}if(parsed.protocol!=='https:'||!parsed.hostname||!parsed.hostname.includes('.'))return notify('Use a valid HTTPS URL.');let evidence=(S.refTranscript||'').trim();let allowed=['owned','licensed'].includes(S.refRights);if(evidence&&!allowed)return notify('To attach a transcript, confirm your permission to use this content.');if(evidence.length>6000)return notify('Transcript sample exceeds demo limit (6,000 characters).');S.references.push({id:Date.now(),title:parsed.hostname.replace(/^www\./,'')+' reference',url:raw,purpose:S.refPurpose,hasTranscript:!!evidence,status:evidence?'Supplied transcript · awaiting review':'URL saved · not transcribed'});S.refUrl='';S.refTranscript='';S.refRights='not_confirmed';render();return notify('Reference saved in local preview only. No video accessed.')}
+ if(act==='navigate'){if(val==='Works'&&S.space==='creator'){const ps=v31ProjectIndexState();if(ps.active&&S.v31){if(!S.v31ProjectState)S.v31ProjectState={};S.v31ProjectState[ps.active]=S.v31;}ps.active=null;}if(S.persona==='agency'&&['AI & Providers','Pricing & Plan Builder','Customer Plans','Customers & Memberships','Payments & Billing'].includes(val))return notify('Not available in Agency Studio: AI is included, no BYOK/reseller billing.');return navigate(val);}if(act==='drawer'){S.drawer=!S.drawer;return render()}if(act==='preview-creator')return switchSpace('creator');if(act==='switch-operator')return switchSpace('operator');if(act==='settab'){S[el.dataset.key]=val;return render()}if(act==='set-price-tab'){S.priceTab=val;return render()}if(act==='toggle'){S.features[val]=!S.features[val];render();return notify('Creative products changed in preview only.')}if(act==='brand-color'){S.color=val;return render()}if(act==='format'){S.creatorFormat=val;return render()}if(act==='story-tab'){S.storyTab=val;return render()}if(act==='episode')return notify(`Episode ${val} selected in design preview.`);if(act==='assistant-suggestion')return notify(`${el.dataset.label||'Suggestion'} is a guided UI interaction, not an AI request.`);if(act==='ai-service'){S.service=val;return render()}if(act==='billing-unit'){S.unit=val;if(val==='credits')S.included=1000;else if(S.included>100)S.included=20;return render()}if(act==='product-recipe'){S.product=val;if(val==='webtoon')Object.assign(S,{images:8,videoSeconds:0,audioSeconds:0,scriptRuns:2});if(val==='drama')Object.assign(S,{images:2,videoSeconds:60,audioSeconds:60,scriptRuns:3});if(val==='ads')Object.assign(S,{images:3,videoSeconds:30,audioSeconds:30,scriptRuns:2});return render()}if(act==='reset-pricing'){Object.assign(S,{included:20,scriptRuns:2,images:8,videoSeconds:0,audioSeconds:0,imageCost:.13,videoCost:.08,audioCost:.005,textCost:.03,retry:20,fee:4,margin:45,overhead:0,unit:'episodes',manualPrice:'',product:'webtoon'});return render()}if(act==='publish-plan'){S.published=!S.published;render();return notify(S.published?'Plan marked Published for this mockup only.':'Plan marked Draft for this mockup only.')}if(act==='save-brand'||act==='publish-brand'||act==='save-draft'||act==='save-plan'){render();return notify('Saved in local prototype state only. No server changes.')}if(act==='confirm-topup'){S.managedBalance+=100;S.modal='';render();return notify('Simulated $100 top-up only. No payment processed.')}if(act==='copy-embed'){const text='<script src="https://cdn.sandcastle.example/pricing-widget.js" data-tenant="'+S.domain+'"><'+'/script>';if(navigator.clipboard?.writeText)navigator.clipboard.writeText(text).then(()=>notify('Example embed copied. The URL is not live.')).catch(()=>notify('Clipboard blocked by browser; copy from the text panel.'));else notify('Clipboard unavailable in this browser. Select and copy the example code.');return}if(act==='preset'){S.preset=val;return render()}if(act==='develop-idea')return notify('Guided story development is a visual preview; no AI call made.');if(act==='prompt-inspiration')return notify(`${val} selected for inspiration; no story record created.`);if(act==='message-send')return notify('Message not sent. Interactive prototype only.');if(['new-project-demo','reference-policy','reference-proposal','assignment-demo'].includes(act)){S.modal=act;return render()}if(act==='managed-topup'||act==='style'||act==='customer-pricing'||act==='generate-confirm'||act==='new-series'||act==='new-tenant'||act==='connect-provider'||act==='byok-help'||act==='login-preview'||act==='profile'||act==='language'||act==='help-modal'||act==='new-episode'||act==='world-note'||act==='payment-provider'||act==='invite-team'||act==='invite-customer'||act==='advanced-settings'||act==='asset-upload'||act==='billing-demo'||act==='publish-confirm'||act==='export-confirm'||act==='character-detail'||act==='operator-settings'||act==='invoice-demo'||act==='plan-upgrade'||act==='capacity'||act==='continuity'||act==='feedback'||act==='template-use'||act==='adaptation'||act==='service-outline'||act==='download-report'||act==='education-class'||act==='billing-rules'||act==='managed-fees'){S.modal=act;return render()}if(act==='close-modal'){S.modal='';return render()}return notify('Concept interaction only. No real system changes.')}
+document.addEventListener('click',e=>{let b=e.target.closest('[data-action]');if(!b)return;if(b.classList.contains('overlay')&&e.target!==b)return;const act=b.dataset.action;if(act==='close-modal'&&e.target.closest('[data-dialog]')&&e.target===b)return;e.preventDefault();doAction(act,b.dataset.value,b)});
+document.addEventListener('change',e=>{let el=e.target;
+if(el.hasAttribute('data-v31-om-choice')){const s=v31OMState();s.selection[s.tab]=el.value;render();return;}
+if(el.hasAttribute('data-v31-place-field')){const s=v31EntityState('places'),p=s.records.find(x=>x.id===s.active);if(p)p[el.dataset.v31PlaceField]=el.value;return;}
+if(el.hasAttribute('data-v31-character-select')){v31CharacterState().active=el.value;render();return;}
+if(el.hasAttribute('data-v31-character-outfit')){const s=v31CharacterState();const ch=s.records.find(x=>x.id===s.active);if(ch){ch.outfit=el.value;ch.turnaround=false;}render();return;}
+if(el.hasAttribute('data-v31-template-search')){v31templateState().search=el.value;render();return;}
+if(el.id==='v31-file'){const l=v31libraryState();const list=Array.from(el.files||[]);for(const f of list){const id='upload-'+Math.random().toString(36).slice(2);const url=URL.createObjectURL(f);const type=f.type.startsWith('image/')?'image':f.type.startsWith('video/')?'video':f.type.startsWith('audio/')?'audio':'document';l.items.unshift({id,name:f.name,type,source:'upload',url,preview:type==='image'?url:'',version:1});l.selected=id;}render();return;}if(el.dataset.v31){const v=v31init();if(el.dataset.v31==='mode')v.mode=el.value;if(el.dataset.v31==='stage')v.stage=Number(el.value);if(el.dataset.v31==='depth')v.detail=el.value==='details';render();return;}if(el.id==='persona')return choosePersona(el.value);if(el.id==='workspace')return switchSpace(el.value);if(el.dataset.input&&['agencyTaskDraft','agencyProject','refUrl','refTranscript','refPurpose','refRights'].includes(el.dataset.input)){S[el.dataset.input]=el.value;return}if(el.dataset.input){const key=el.dataset.input;if(key==='not-used')return;S[key]=el.value;if(key==='brand'||key==='domain'){}render();notify('Updated in local design preview only.');return}if(el.dataset.model){S.model[el.dataset.model]=el.value;notify('Sample model preference changed in preview.');return}if(el.dataset.slide){S[el.dataset.slide]=Number(el.value);render()}});
+document.addEventListener('input',e=>{let el=e.target;
+if(el.hasAttribute('data-v31-om-field')){const s=v31OMState(),x=s.items[s.tab].find(x=>x.id===s.selection[s.tab]);if(x)x[el.dataset.v31OmField]=el.value;return;}
+if(el.hasAttribute('data-v31-story-field')){v31StoryState()[el.dataset.v31StoryField]=el.value;return;}
+if(el.hasAttribute('data-v31-episode-field')){const s=v31StoryState(),ep=s.episodes.find(x=>x.id===s.selected);if(ep)ep[el.dataset.v31EpisodeField]=el.value;return;}
+if(el.hasAttribute('data-v31-compare-slider')){const stage=el.closest('.v31-compare')?.querySelector('.v31-compare-stage');if(stage)stage.style.setProperty('--compare-position',el.value+'%');return;}
+if(el.hasAttribute('data-v31-place-field')){const s=v31EntityState('places'),p=s.records.find(x=>x.id===s.active);if(p)p[el.dataset.v31PlaceField]=el.value;return;}
+if(el.hasAttribute('data-v31-character-name')||el.hasAttribute('data-v31-character-voice')||el.hasAttribute('data-v31-character-personality')||el.hasAttribute('data-v31-character-notes')){
+const s=v31CharacterState(),ch=s.records.find(x=>x.id===s.active);if(!ch)return;
+const field=el.hasAttribute('data-v31-character-name')?'name':el.hasAttribute('data-v31-character-voice')?'voice':el.hasAttribute('data-v31-character-personality')?'personality':'notes';
+ch[field]=el.value;return;
+}
+if(el.hasAttribute('data-v31-chat-draft')){v31AssistantState().draft=el.value;return;}
+if(el.hasAttribute('data-v31-template-search')){v31templateState().search=el.value;return;}
+if(el.hasAttribute('data-v31-asset-prompt')){const l=v31libraryState();l.drafts[l.selected]=el.value;return;}
+if(el.hasAttribute('data-v31-asset-name')){const l=v31libraryState();const a=l.items.find(x=>x.id===l.selected);if(a)a.name=el.value;return;}if(el.dataset.v31text==='prompt'){v31init().prompts[v31init().space]=el.value;return;}if(el.dataset.slide){let wrap=el.closest('.vslider'),value=wrap?.querySelector('strong');if(value)value.textContent=el.value;}});
+document.addEventListener('keydown',e=>{if(e.target?.id==='v31-chat-input'&&e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();v31SendChat();return;}if(e.key==='Escape'&&S.modal){S.modal='';render()}});
+render();
+</script></body></html>+n.toFixed(n<.1?3:2);
+  const tbl=(headers,body)=>'<div class="table-scroll"><table class="tbl"><thead><tr>'+headers.map(x=>'<th>'+esc(x)+'</th>').join('')+'</tr></thead><tbody>'+body.map(x=>'<tr>'+x.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+  const textCard=(title,body)=>card('<h3>'+title+'</h3><div class="small">'+body+'</div>');
+  const notes={
+    Video:[['Unnatural body movement','Review walking, seated transitions and physical interaction.'],['Lip-sync drift','Preserve approved dialogue audio; evaluate native conditioning or correction.'],['Identity drift','Review recurring character references across angles.']],
+    Image:[['Character drift','Compare approved face, body and outfit references.'],['Composition errors','Review multi-character spatial relations and object orientation.'],['Revision fidelity','Change only the requested details.']],
+    Voice:[['Speech phrasing','Keep meaningful word groups together; evaluate pause placement.'],['Pacing','Review rushed or unnatural dialogue.'],['Emotional performance','Compare per-phrase intent, naturalness and pronunciation.']],
+    Script:[['Canon continuity','Check recurring characters, relationships and timeline.'],['Dialogue direction','Preserve approved dialogue, phrase boundaries and emotion.'],['Creative intent','Evaluate instruction adherence and useful targeted revisions.']]
+  };
+  let body='';
+  if(tab==='Model Performance'){
+    body='<div class="grid g4">'+stat('Reviewed outputs',reviewed.toLocaleString(),'Synthetic feedback sample')+stat('Accepted outputs',accepted.toLocaleString(),'Reviewed sample only')+stat('Acceptance rate',(accepted/reviewed*100).toFixed(1)+'%','Accepted / reviewed')+stat('Models compared',String(rows.length),'Selected operation')+'</div>'+section('Model comparison')+card(tbl(['Model','Acceptance','Reviewed','Cost / accepted','Avg. attempts','Median latency'],rows.map(m=>['<strong>'+m.name+'</strong><div class="muted micro">'+m.task+'</div>',m.rate+'% '+progress(m.rate),m.reviewed.toLocaleString(),money(m.cost),m.attempts.toFixed(1),m.latency+' s'])))+section('How to interpret')+textCard('Comparable evidence only','Review coverage, task type, model version, resolution and sample size matter. An unreviewed output is not an accepted result. Real cohorts require privacy thresholds.');
+  }else if(tab==='Cost & Efficiency'){
+    body=section('Cost of accepted results')+card(tbl(['Model','Cost / accepted output','Attempts / accepted','Median latency'],rows.map(m=>[m.name,money(m.cost),m.attempts.toFixed(1),m.latency+' s'])))+section('Accounting')+'<div class="grid g2">'+textCard('True production cost','Include rejected attempts, retries and attributable downstream corrections. Distinguish estimates, credits, actual usage and invoices.')+textCard('Budget and admission','Routing cannot bypass server-side reservations, spending limits, model rights or entitlements.')+'</div>';
+  }else if(tab==='Quality & Feedback'){
+    body=section('Feedback categories')+'<div class="grid g3">'+notes[kind].map(x=>textCard(x[0],x[1])).join('')+'</div>'+section('Feedback evidence')+card(tbl(['Signal','Interpretation','Scope'],[['Accepted / used','Explicit creator decision','Aggregate'],['Rejected / refined','Reason code and linked generation','Aggregate'],['No feedback','Unknown quality, not a pass','Excluded from reviewed denominator'],['Private comments','Creator-specific context','Not shared globally']]));
+  }else if(tab==='Model Knowledge'){
+    body=section('Model evidence registry')+card(tbl(['Model','Candidate application','Evidence state'],rows.map(m=>[m.name,m.task,badge('Illustrative candidate','grey')])))+section('Versioned knowledge')+textCard('Evidence requirements','Record exact provider/model version, supported inputs, output constraints, pricing source and date, benchmark task, sample size, observed limitations and eligibility. Model updates need requalification.');
+  }else if(tab==='AI Learning Insights'){
+    body=section('Proposed insights — demo only')+'<div class="grid g3">'+notes[kind].map(x=>textCard(x[0],x[1]+'<div class="line"></div>'+badge('Needs evaluation','amber'))).join('')+'</div>'+section('Learning loop')+card('<div class="v31-steps">'+['Capture outcomes','Aggregate safely','Propose routing change','Evaluate held-out cases','Review & version','Monitor / rollback'].map(t=>'<span class="v31-step">'+t+'</span>').join('')+'</div><div class="note" style="margin-top:12px">No automatic production policy changes from individual feedback. These insights are examples, not measured findings.</div>');
+  }else if(tab==='Model Routing Rules'){
+    body=section('Routing policy — illustrative')+card(tbl(['Priority','Rule','State'],[['1','Capability, rights, budget and entitlement hard gates',badge('Required','green')],['2','Preserve approved character / voice identity',badge('Required','green')],['3','Apply current creator intent and permitted memory',badge('Proposed','grey')],['4','Rank comparable aggregate quality, cost and latency',badge('Proposed','grey')],['5','Review policy updates; pin version and rollback',badge('Proposed','grey')]]))+section('Policy review')+textCard('Draft → evaluate → approve → monitor','Admin reviews evidence and changes in a versioned policy. No live publishing or automatic model switching in this prototype.');
+  }else{
+    body=section('Data boundaries')+'<div class="grid g3">'+textCard('Global intelligence','Permitted aggregate operational outcomes; suppress small cohorts and exclude private prompts, media and identifiable creative content.')+textCard('Personal Creator Memory','Private creator/workspace scope; separate opt-in, review, edit, forget and disable controls. Platform analytics does not expose memory contents.')+textCard('Series Intelligence','Approved project canon, character bibles and voice profiles stay within authorized project scope.')+'</div>'+section('Governance checks')+card(tbl(['Control','Design requirement'],[['Cross-tenant isolation','No raw content in global learning or other users’ context'],['Consent and deletion','Separate optional learning and memory controls; respect revocation and retention'],['Role-based access','Aggregate analytics only; audited support access is separate'],['Privacy thresholds','Minimum distinct creators; suppress identifying cohorts and exports'],['Policy safety','Reviewed versioned routing changes and rollback']]));
+  }
+  return head('Production Intelligence','Platform-wide learning from permitted aggregate production outcomes. All figures, model candidates and insights are synthetic design examples.',badge('Design prototype','grey'))+
+    '<div class="note" style="margin-bottom:14px">Global learning, private creator memory and series canon are separate. No live user data or API calls. Platform Super Admin only in this design.</div>'+
+    '<div class="row between" style="flex-wrap:wrap;margin-bottom:14px">'+tabs(['Video','Image','Voice','Script'],kind,'piKind')+tabs(['30 days','90 days'],period,'piPeriod')+'</div>'+
+    '<div style="margin-bottom:14px">'+tabs(tabNames,tab,'piTab')+'</div>'+body;
+}
+
+function adminContent(){const p={'Overview':platformOverview,'Plans & Solutions':plansSolutions,'B2B Tenants':tenantAdmin,'Subscriptions':subscriptionsAdmin,'Managed AI Ledger':ledger,'Production Intelligence':productionIntelligenceV31,'Platform Health':platformHealth,'Audit & Support':auditAdmin};return (p[S.page]||platformOverview)()}
 function getContent(){return creator()?creatorContent():operator()?operatorContent():adminContent()}
 function modal(){const map={
  'new-series':['Create a new series','Start with a story idea, choose a language and then build your series before selecting formats. This demo does not create records.'],
