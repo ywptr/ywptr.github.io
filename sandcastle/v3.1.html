@@ -1048,6 +1048,17 @@ if(cwSmall.matches){
  if(right.parentNode===d){panels.append(right);d.insertBefore(tools,heading);right.append(extra.querySelector('details'))}
  tabs.querySelectorAll('button').forEach(b=>b.removeAttribute('aria-expanded'));
 }
+const icon=(path)=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
+const paths={Editor:'M4 20l4-1L20 7l-3-3L5 16z M14 7l3 3 M12 20h8',Split:'M3 4h18v16H3z M12 4v16',Chat:'M4 4h16v13H9l-5 4z M8 9h8 M8 12h5'};
+d.querySelectorAll('[data-viewbtn]').forEach(b=>{if(!b.querySelector('svg'))b.insertAdjacentHTML('afterbegin',icon(paths[b.dataset.viewbtn]))});
+let edge=panels.querySelector('.cwEdge');
+if(!edge){edge=document.createElement('div');edge.className='cwEdge';edge.innerHTML='<button type="button"></button><button type="button"></button>';panels.querySelector('section').after(edge)}
+edge.querySelectorAll('button').forEach((btn,i)=>{
+ const show=cwWide==='Split',name=(show?'Hide ':'Show ')+(i?'Creative Assistant':'Editor');
+ btn.title=name;btn.setAttribute('aria-label',name);btn.setAttribute('aria-expanded',String(cwWide!==(i?'Editor':'Chat')));
+ btn.innerHTML=icon((!i===show)?'M15 6l-6 6 6 6':'M9 6l6 6-6 6');
+ btn.onclick=()=>cwSet(show?(i?'Editor':'Chat'):'Split')
+});
 const n=d.querySelector('[data-cw-nav]');n.textContent=cwCollapsed?'☰ Show menu':'‹ Hide menu';n.setAttribute('aria-expanded',String(!cwCollapsed));
 d.querySelectorAll('[data-viewbtn]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.viewbtn===cwView())));
 const t=d.querySelector('.cwTabs'),a=t.querySelector('.active');if(a)t.scrollLeft+=a.getBoundingClientRect().left-t.getBoundingClientRect().left-(t.clientWidth-a.offsetWidth)/2;
@@ -1468,8 +1479,31 @@ function pageMarkup(){
  if(!f)return head('Create Series','Choose an entry point from Home or Works.');
  const series=f.kind==='series';
  return '<section id="cw-create-page" aria-label="'+(series?'Create Series':'Start Episode')+'">'+head(series?'Create Series':'Start Episode','', '<button class="btn" type="button" id="cw-create-cancel">← Cancel setup</button>')+
- '<div id="cw-create-progress" class="cw-create-progress" aria-label="Creation steps"></div><div class="cw-create-layout"><aside id="cw-create-assistant" aria-label="Creative Assistant"></aside><section id="cw-create-form" class="cw-create-surface" aria-label="Series setup"></section></div></section>';
+ '<div id="cw-create-progress" class="cw-create-progress" aria-label="Creation steps"></div><div class="cw-create-layout"><aside id="cw-create-assistant" aria-label="Creative Assistant"></aside><div class="cwEdge"><button type="button" data-edge="form"></button><button type="button" data-edge="chat"></button></div><button type="button" class="cwWizardTab" aria-controls="cw-create-form"></button><section id="cw-create-form" class="cw-create-surface" aria-label="Series setup"></section></div></section>';
 }
+function cwPanelSync(){
+ const page=document.getElementById('cw-create-page');if(!page)return;
+ const wrap=page.querySelector('.cw-create-layout'),progress=page.querySelector('#cw-create-progress'),form=page.querySelector('#cw-create-form');
+ const label=f.kind==='series'?'Series setup':'Episode setup';
+ const tab=page.querySelector('.cwWizardTab');
+ tab.textContent=label+(f.step?' · '+(f.step===1?'Start Flow':'Review'):'');
+ tab.setAttribute('aria-expanded',String(!!f.wizardOpen));
+ page.classList.toggle('wizardOpen',!!f.wizardOpen);
+ page.dataset.only=f.only||'';
+ form.setAttribute('aria-label',label);
+ if(cwPanelMobile.matches)wrap.insertBefore(progress,form);else page.insertBefore(progress,wrap);
+ tab.onclick=()=>{f.wizardOpen=!f.wizardOpen;cwPanelSync();if(f.wizardOpen)tab.scrollIntoView({block:'start'})};
+ page.querySelectorAll('[data-edge]').forEach(btn=>{
+ const left=btn.dataset.edge==='form',open=f.only!==(left?'chat':'form');
+ const name=(open?'Hide ':'Show ')+(left?label:'Creative Assistant');
+ btn.title=name;btn.setAttribute('aria-label',name);btn.setAttribute('aria-expanded',String(open));
+ btn.setAttribute('aria-controls',left?'cw-create-form':'cw-create-assistant');
+ btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="'+(left===open?'M15 6l-6 6 6 6':'M9 6l6 6-6 6')+'"/></svg>';
+ btn.onclick=()=>{f.only=open?(left?'chat':'form'):'';cwPanelSync();if(!open)btn.focus({preventScroll:true})};
+ });
+}
+const cwPanelMobile=matchMedia('(max-width:1080px)');
+cwPanelMobile.addEventListener('change',cwPanelSync);
 function setProgress(){
  const el=document.getElementById('cw-create-progress');if(!el||!f)return;
  el.innerHTML=['Setup','Start Flow','Review'].map((name,i)=>'<span class="'+(f.step===i?'active':i<f.step?'done':'')+'" '+(f.step===i?'aria-current="step"':'')+'><span class="cw-create-stepnum">'+(i<f.step?'✓':i+1)+'</span><span>'+name+'</span></span>').join('');
@@ -1555,7 +1589,7 @@ function renderStep(step){
   body+='<dl class="cw-create-review"><div><dt>'+ (series?'Series':'Existing series')+'</dt><dd>'+esc(series?f.title:p?.name)+'</dd></div>'+(!series?'<div><dt>Episode</dt><dd>'+esc(ep)+'</dd></div>':'')+'<div><dt>Format</dt><dd>'+esc(label())+'</dd></div><div><dt>Starting point</dt><dd>'+esc(routeLabel())+'</dd></div><div><dt>Language</dt><dd>'+esc({auto:'Auto',id:'Indonesian',en:'English',other:'Other'}[f.language]||'Auto')+'</dd></div></dl>'+(f.route!=='blank'?'<div class="brief">'+esc(brief())+'</div>':'<p>Your workspace starts empty. No sample premise or sample episodes will be inserted.</p>')+(series&&f.route!=='blank'?'<label class="cw-create-check"><input type="checkbox" id="cw-create-first-episode" '+(f.firstEpisode?'checked':'')+'> Also create an Episode 1 draft from this brief</label>':'')+'<p class="cw-create-note">No AI generation, credit deduction, publication, or server upload occurs in this demo.</p><div class="cw-create-actions"><button type="button" data-cwf-back>Edit</button><button class="next" type="button" id="cw-create-confirm">'+(series?'Create Series':'Open episode workspace')+' →</button></div>';
  }
  d.innerHTML=body;
- setProgress();syncContext();
+ setProgress();syncContext();cwPanelSync();
  d.querySelectorAll('[data-cwf-close]').forEach(b=>b.onclick=cancel);
  d.querySelectorAll('[data-cwf-back]').forEach(b=>b.onclick=()=>renderStep(step===2&&f.route==='blank'?0:step-1));
  const q=id=>d.querySelector('#cw-create-'+id);
@@ -1717,4 +1751,43 @@ document.addEventListener('click',e=>{
 #cw-create-form #cw-create-sample,#cw-create-form #cw-create-example{margin-top:8px}
 @media(max-width:1080px){#cw-create-page .cw-create-layout{grid-template-columns:minmax(0,1fr)}#cw-create-assistant{position:static;grid-column:1;grid-row:1}#cw-create-form{grid-column:1;grid-row:2}#cw-create-page .cw-create-chat .v31-chat-history{min-height:72px;max-height:180px}#cw-create-page .cw-create-chat textarea{min-height:64px}#cw-create-form{padding:17px}}
 @media(max-width:520px){#cw-create-page .cw-create-progress{gap:5px;margin-bottom:12px}#cw-create-page .cw-create-progress>span{padding:8px 5px;gap:4px;font-size:11px;justify-content:center}#cw-create-page .cw-create-stepnum{width:20px;height:20px;font-size:10px}#cw-create-page .cw-create-layout{gap:12px}#cw-create-form{padding:14px;border-radius:13px}#cw-create-form h2{font-size:19px}#cw-create-form .cw-create-options.routes{grid-template-columns:minmax(0,1fr)}#cw-create-form .cw-create-choice{padding:10px;gap:8px}#cw-create-form .cw-create-icon{width:30px;height:30px}#cw-create-form input:not([type=checkbox]),#cw-create-form select,#cw-create-form textarea,#cw-create-page .cw-create-chat textarea{font-size:16px}#cw-create-form .cw-create-actions .next{max-width:75%;white-space:normal}#cw-create-page .page-head{gap:9px;flex-wrap:wrap}#cw-create-page .page-head h1{font-size:23px}}
+</style><style>
+#cw-create-page .cw-create-layout{grid-template-columns:minmax(0,1.55fr) 34px minmax(300px,1fr);gap:5px}
+#cw-create-assistant{grid-column:3}
+.cwEdge{grid-column:2;grid-row:1;position:sticky;top:36vh;margin-top:145px;display:grid;gap:7px;justify-items:center}
+.cwEdge button{display:grid;place-items:center;width:32px;height:38px;border:1px solid #ddccef;border-radius:13px;background:white;box-shadow:0 3px 7px #4220590d;color:#7230bc;cursor:pointer;padding:0}
+.cwEdge button:hover,.cwEdge button:focus-visible{background:#742ac8;color:white}
+.cwEdge svg{width:19px;height:19px}
+.cwWizardTab{display:none}
+@media(min-width:1081px){
+#cw-create-page[data-only=chat] .cw-create-layout{grid-template-columns:34px minmax(0,1fr)}
+#cw-create-page[data-only=chat] .cwEdge{grid-column:1}
+#cw-create-page[data-only=chat] #cw-create-assistant{grid-column:2}
+#cw-create-page[data-only=chat] .v31-chat-history{min-height:38vh}
+#cw-create-page[data-only=form] .cw-create-layout{grid-template-columns:minmax(0,1fr) 34px}
+#cw-create-page[data-only=chat] :is(#cw-create-form,#cw-create-progress,[data-edge=chat]),#cw-create-page[data-only=form] :is(#cw-create-assistant,[data-edge=form]){display:none}
+}
+@media(max-width:1080px){
+#cw-create-page .cw-create-layout{display:flex;flex-direction:column;gap:12px;align-items:stretch}
+#cw-create-page .cwEdge{display:none}
+#cw-create-page .cwWizardTab{display:flex;align-items:center;justify-content:space-between;padding:13px 16px;min-height:48px;cursor:pointer;background:#f4edff;color:#5e259d;border:1px solid #decef4;border-radius:13px;font:650 14px system-ui;scroll-margin-top:80px}
+.cwWizardTab:after{content:"＋";font-size:18px}
+.cwWizardTab[aria-expanded=true]:after{content:"−"}
+#cw-create-page:not(.wizardOpen) :is(#cw-create-form,#cw-create-progress){display:none}
+#cw-create-page .cw-create-progress{margin:0}
+#cw-create-page:not(.wizardOpen) .cw-create-chat .v31-chat-history{min-height:clamp(100px,24dvh,290px);max-height:32dvh}
+#cw-create-form{scroll-margin-top:82px}
+}
+</style><style>
+.cwViews button{display:inline-flex;gap:6px;align-items:center;padding-inline:12px}
+.cwViews svg{width:16px;height:16px}
+@media(min-width:851px){
+.cwDesk .cwPanels{display:grid;grid-template-columns:minmax(0,1.55fr) 34px minmax(285px,1fr);gap:5px}
+.cwDesk[data-view=Editor] .cwPanels{grid-template-columns:minmax(0,1fr) 34px}
+.cwDesk[data-view=Chat] .cwPanels{grid-template-columns:34px minmax(0,1fr)}
+.cwDesk[data-view=Chat] .cwEdge{grid-column:1}
+.cwDesk[data-view=Chat] .v31-right{width:100%;margin:0;max-width:none}
+.cwDesk[data-view=Chat] .cwEdge button:last-child,.cwDesk[data-view=Editor] .cwEdge button:first-child{display:none}
+}
+@media(max-width:850px){.cwDesk .cwEdge{display:none}}
 </style></body></html>
