@@ -927,8 +927,41 @@ function productionIntelligenceV31(){
 }
 
 /* V3.1 — Usage & Finance: synthetic, platform-only, no billing operations */
+const cwBillingDemo={annual:20,monthlyCode:'LAUNCH70',monthlyPct:70,cycles:3,annualCode:'YEAR40',annualPct:40}
+function cwEconomics(admin=false){
+ const d=cwBillingDemo
+ const field=(name,label,v,type='number',min=0,max=99)=>'<label class="field">'+label+'<input name="'+name+'" required type="'+type+'" value="'+esc(String(v))+'" '+(type==='number'?'min="'+min+'" max="'+max+'" step="1"':'pattern="[A-Z0-9_]{4,24}"')+'></label>'
+ const settings=admin?'<details open><summary class="fw">Annual pricing & voucher rules</summary><form id="cwTerms"><div class="grid g3">'+field('annual','Annual saving (%)',d.annual)+field('monthlyCode','Monthly code',d.monthlyCode,'text')+field('monthlyPct','Monthly discount (%)',d.monthlyPct,'number',1)+field('cycles','Successful monthly payments',d.cycles,'number',1,12)+field('annualCode','Annual code',d.annualCode,'text')+field('annualPct','First-year discount (%)',d.annualPct,'number',1)+'</div><button class="btn primary">Save preview rules</button> <span role="status"></span></form></details><div class="line"></div>':''
+ return card(settings+'<h3>Compare monthly & annual billing</h3><p class="small">Enter one voucher at checkout. Failed or duplicate payments do not count. Annual billing releases credits monthly. Discounts do not stack.</p><form id="cwCompare"><div class="grid g3"><label class="field">Plan<select name="plan">'+CWPrice.catalog.filter(p=>p.active).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+' · '+cwMoney(p.cents)+'/mo</option>').join('')+'</select></label><label class="field">Billing<select name="period"><option>Monthly</option><option>Annual</option></select></label><label class="field">Voucher (optional)<input name="voucher" maxlength="24"></label></div><button class="btn primary">Preview total</button><div role="status" class="note" style="margin-top:12px">Simulation only · no charge</div></form>')
+}
+document.addEventListener('submit',e=>{
+ const f=e.target
+ if(!['cwTerms','cwCompare'].includes(f.id))return
+ e.preventDefault();const a=Object.fromEntries(new FormData(f)),d=cwBillingDemo,out=f.querySelector('[role=status]')
+ if(f.id==='cwTerms'){
+  if(!platform())return
+  if(a.monthlyCode===a.annualCode||+a.annualPct<=+a.annual){out.textContent='Use distinct codes and an annual offer above the regular saving.';return}
+  for(const k of Object.keys(d))d[k]=k.endsWith('Code')?a[k]:+a[k]
+  out.textContent='Saved for this preview session.';return
+ }
+ const p=CWPrice.catalog.find(p=>p.id===a.plan),y=a.period==='Annual',code=a.voucher.trim().toUpperCase()
+ if(!p||code&&code!==(y?d.annualCode:d.monthlyCode)){out.textContent='Check the code and billing period.';return}
+ const base=y?Math.round(p.cents*12*(100-d.annual)/100):p.cents,n=code?(y?1:d.cycles):0
+ const offer=code?Math.round(p.cents*(y?12:1)*(100-(y?d.annualPct:d.monthlyPct))/100):base
+ out.textContent=(code?'First '+n+' payment(s) at '+cwMoney(offer)+' each. Then ':'Regular price ')+cwMoney(base)+(y?' yearly. ':' monthly. ')+'First year total '+cwMoney(y?offer:n*offer+(12-n)*base)+'. '+p.credits.toLocaleString()+' credits per month.'
+})
+function cwVoucherReport(table){
+ const d=cwBillingDemo
+ const rows=CWPrice.catalog.filter(p=>p.active).map(p=>{
+  const promo=Math.round(p.cents*(100-d.monthlyPct)/100),annual=Math.round(p.cents*12*(100-d.annual)/100),year=Math.round(p.cents*12*(100-d.annualPct)/100)
+  return [esc(p.name),cwMoney(p.cents),cwMoney(promo),cwMoney((p.cents-promo)*d.cycles),cwMoney(promo*d.cycles+p.cents*(12-d.cycles)),cwMoney(annual),cwMoney(year),cwMoney(Math.round(year/12))]
+ })
+ return section('First-year revenue per subscriber')+card('<p class="small">Scenario only · Studio · 12 months · independent of the period filters. '+esc(d.monthlyCode)+' applies to '+d.cycles+' successful payments. '+esc(d.annualCode)+' replaces the annual saving for year one.</p>'+table(['Plan','Monthly','Promo / mo','Discount total (monthly)','Year 1 monthly','Annual renewal','Annual promo','Promo / mo equivalent'],rows))+
+ section('Voucher performance · illustrative cohort')+card(table(['Voucher','Accounts','Paid invoices','Remaining','Failed retries','Renewal'],[[esc(d.monthlyCode),10,10,10*(d.cycles-1),2,'Month '+(d.cycles+1)],[esc(d.annualCode),4,4,0,0,'Year 2']])+'<p class="small">One successful payment per account so far. Retries do not use a discount. Actual payment and refund data are not connected.</p>')+cwEconomics()
+}
+
 function usageFinanceV31(){
-  const names=['Cost Overview','AI Usage & Costs','Infrastructure Costs','Revenue & Profitability','Budget & Alerts','Billing Reconciliation'];
+  const names=['Cost Overview','AI Usage & Costs','Infrastructure Costs','Revenue & Profitability','Budget & Alerts','Billing Reconciliation','Plans & Vouchers'];
   const tab=names.includes(S.ufTab)?S.ufTab:names[0], period=S.ufPeriod||'This month', scope=S.ufScope||'All environments', product=S.ufProduct||'All products';
   const factor=(period==='Last 7 days'?0.25:period==='Last 90 days'?3:1)*(scope==='Production'?0.9:scope==='Testing'?0.1:1);
   const models=[['OpenAI','GPT (candidate)','Script','Studio',250,25000000,'tokens'],['Alibaba','Qwen Image 3.0 Pro','Image','Studio',350,3500,'images'],['Alibaba','Wan 3.0','Video','Studio',400,4000,'seconds'],['HeyGen','Avatar 6','Video','Studio',200,1000,'seconds'],['Kling','Kling (candidate)','Video','Studio',100,500,'seconds'],['ElevenLabs','Voice (candidate)','Voice','Studio',200,500000,'characters'],['Seedance','Future candidate','Video','Studio',0,0,'seconds']];
@@ -944,7 +977,8 @@ function usageFinanceV31(){
   const sel=(key,values,current)=>tabs(values,current,key);
   const summary='<div class="grid g3">'+stat('AI API costs',money(ai),'Estimated • selected scope')+stat('Infrastructure costs',money(infrastructure),'Estimated • selected scope')+stat('Total operating costs',money(total),'AI + infrastructure')+'</div>';
   let body='';
-  if(tab===names[0]){
+  if(tab===names[6])body=cwVoucherReport(table);
+  else if(tab===names[0]){
     body=summary+'<div class="grid g3">'+stat('Recognized revenue',money(rev),'Illustrative net revenue')+stat('Surplus before other costs',money(rev-total),'Not net profit')+stat('Illustrative margin',rev?((rev-total)/rev*100).toFixed(1)+'%':'—','Excludes fees, affiliate, payroll and tax')+'</div>'+
     section('Cost breakdown')+card([['AI API',ai],['Infrastructure',infrastructure]].map(x=>row(x[0],money(x[1]))+progress(total?x[1]/total*100:0)).join('')+'<div class="line"></div>'+row('Total',money(total)))+
     section('Cost trend • illustrative selected-period breakdown')+card([['First third',0.28],['Second third',0.32],['Final third',0.4]].map(x=>row(x[0],money(total*x[1]))+progress(x[1]*100)).join(''))+
@@ -1269,7 +1303,7 @@ function cwTrialCard(){
 }
 function cwB2CPlanCards(customer=false){
  let current=cwPricingState().planId;
- return '<div class="cw-price-grid cw-five-plans">'+cwTrialCard()+cwPricingState().catalog.filter(p=>p.active).map(p=>{
+ return (S.persona==='creator'?cwEconomics():'')+'<div class="cw-price-grid cw-five-plans">'+cwTrialCard()+cwPricingState().catalog.filter(p=>p.active).map(p=>{
    const offer=cwOffer(p),isCurrent=p.id===current,details=cwPricingState().details.has(p.id);
    return '<article class="cw-plan-card '+(isCurrent?'cw-plan-current':'')+'">'+
     '<div class="cw-plan-title"><h2>'+esc(p.name)+'</h2>'+(isCurrent?badge('Current plan','green'):'')+'</div>'+
@@ -1329,7 +1363,7 @@ function cwCatalogAdmin(){
  const p=cwPricingState().editId==='new'?{id:'',name:'',cents:0,credits:0,description:'',active:true}:cwPlan(cwPricingState().editId);
  const o=cwPricingState().offer,t=cwPricingState().trial;
  const rows=cwPricingState().catalog.map(p=>'<tr><td><strong>'+esc(p.name)+'</strong><div class="cw-price-note">'+esc(p.id)+'</div></td><td>'+cwMoney(p.cents)+'</td><td>'+cwNumber(p.credits)+'</td><td>'+(cwOffer(p)?cwOffer(p).percent+'% · '+cwMoney(cwPriceCents(p)):'—')+'</td><td>'+badge(p.active?'Active':'Retired',p.active?'green':'grey')+'</td><td>'+B('Edit','cw-price-edit','sm','data-value="'+p.id+'"')+'</td></tr>').join('');
- return head('CastleWorld Plans & Discounts','Manage the B2C catalog used by Studio and the Affiliate Engine integration.',B('Add plan','cw-price-add','primary'))+
+ return head('CastleWorld Plans & Discounts','Manage the B2C catalog used by Studio and the Affiliate Engine integration.',B('Add plan','cw-price-add','primary'))+cwEconomics(true)+
  '<div class="cw-catalog-top">'+card('<div class="cw-plan-title"><div><h3>Subscription catalog</h3><div class="cw-price-note">Version '+cwPricingState().version+' · local demonstration</div></div>'+badge('Demo catalog','grey')+'</div><div class="table-scroll"><table class="tbl"><thead><tr><th>Plan</th><th>Monthly price</th><th>Example credits / month</th><th>Intro offer</th><th>Status</th><th>Action</th></tr></thead><tbody>'+rows+'</tbody></table></div>')+
  (p?card('<div class="cw-plan-title"><h3>'+(cwPricingState().editId==='new'?'Add a new plan':'Edit '+esc(p.name))+'</h3>'+B('Cancel','cw-price-cancel','sm')+'</div><div class="cw-admin-fields"><div class="field"><label for="cw-p-name">Plan name</label><input id="cw-p-name" value="'+esc(p.name)+'" maxlength="40"></div><div class="field"><label for="cw-p-price">Monthly price (USD)</label><input id="cw-p-price" type="number" min="0.01" step="0.01" value="'+(p.cents?p.cents/100:'')+'"></div><div class="field"><label for="cw-p-credits">Credits per month</label><input id="cw-p-credits" type="number" min="1" step="1" value="'+(p.credits||'')+'"></div><div class="field"><label for="cw-p-status">Availability</label><select id="cw-p-status"><option value="active" '+(p.active?'selected':'')+'>Active</option><option value="retired" '+(!p.active?'selected':'')+'>Retired</option></select></div></div><div class="field"><label for="cw-p-desc">Short plan description</label><input id="cw-p-desc" maxlength="100" value="'+esc(p.description)+'"></div><div class="actions" style="margin-top:12px">'+B('Save demo plan','cw-price-save','primary')+'</div><p class="cw-price-note">Stable identifiers survive renaming and price changes. Retire rather than delete.</p>'):'')+
  card('<div class="cw-plan-title"><h3>One-time free trial</h3>'+badge(t.enabled?'Enabled':'Disabled',t.enabled?'green':'grey')+'</div><label class="row"><input id="cw-trial-enabled" type="checkbox" '+(t.enabled?'checked':'')+'> Enable free trial</label><div class="cw-admin-fields"><div class="field"><label for="cw-trial-panels">Maximum generated panel images (1 episode)</label><input id="cw-trial-panels" type="number" min="1" max="100" step="1" value="'+t.panels+'"></div><div class="field"><label for="cw-trial-seconds">One-time video seconds</label><input id="cw-trial-seconds" type="number" min="1" max="60" step="1" value="'+t.videoSeconds+'"></div></div><div class="actions" style="margin-top:12px">'+B('Save trial limits','cw-price-trial-save','primary')+'</div><p class="cw-price-note">One episode and one video trial per account, not recurring. Example limits pending generation cost review. No affiliate commission on free trial.</p>')+
