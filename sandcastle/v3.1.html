@@ -975,7 +975,7 @@ function usageFinanceV31(){
 }
 
 function adminContent(){const p={'Overview':platformOverview,'Plans & Solutions':plansSolutions,'CastleWorld Plans & Discounts':cwCatalogAdmin,'B2B Tenants':tenantAdmin,'Subscriptions':subscriptionsAdmin,'Managed AI Ledger':ledger,'Usage & Finance':usageFinanceV31,'Production Intelligence':productionIntelligenceV31,'Platform Health':platformHealth,'Audit & Support':auditAdmin};return (p[S.page]||platformOverview)()}
-function getContent(){return creator()?creatorContent():operator()?operatorContent():adminContent()}
+function getContent(){if(S.persona==='creator'&&S.page==='Create Series'&&typeof window.cwCreatePageMarkup==='function')return window.cwCreatePageMarkup();return creator()?creatorContent():operator()?operatorContent():adminContent()}
 function modal(){const map={
  'new-series':['Create a new series','Start with a story idea, choose a language and then build your series before selecting formats. This demo does not create records.'],
  'new-tenant':['New B2B Operator','A production tenant is created through Nexus, with a Sandcastle app entitlement, a named app administrator and a configured billing plan.'],
@@ -1067,7 +1067,7 @@ if(cwSmall.matches&&['v31-space','v31-panel','v31-chat-route'].includes(b.datase
 if(['v31-space','v31-panel','v31-chat-route'].includes(b.dataset.action)&&cwView()==='Chat')cwSet('Editor');
 if(b.id==='cfapply'&&cwView()==='Editor')cwSet(cwSmall.matches?'Chat':'Split');
 },true);
-function render(){document.getElementById('root').innerHTML=shell();cwSync()}
+function render(){document.getElementById('root').innerHTML=shell();cwSync();if(typeof window.cwCreateMount==='function')window.cwCreateMount()}
 
 
 function v31action(act,val,el){
@@ -1447,7 +1447,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('.cwf-open');if(!
 </script><script>if(location.hash==="#artwork-promotion"){navigate("Publish & Schedule");requestAnimationFrame(()=>document.getElementById("cw-promo")?.scrollIntoView({block:"start"}))}</script><script>
 /* One guided entry for series creation; existing-project action plans an episode instead. */
 (()=>{
-const d=document.getElementById('cwf'),esc=cwPromoEsc;
+let d;const esc=cwPromoEsc;
 const formats=[['drama','Micro Drama','Vertical video episodes','film'],['webtoon','Webtoon','Illustrated chapters','image'],['reels','Story Reels','Short visual stories','grid'],['ad','Ad Campaign','Branded story series','wand']];
 const routes=[['story','Story or script','Describe your idea, paste a script or outline.','book'],['image','Image references','Start with characters, outfits, places or panels.','image'],['video','Video reference','Use a permitted clip as a performance or composition reference.','film'],['template','Use a template','Start with a reusable project or style.','grid'],['blank','Blank project','Set up your workspace manually.','plus']];
 const isCW=()=>S.persona==='creator';
@@ -1463,11 +1463,74 @@ function brief(){
  return [label()+' · '+routeLabel(),clean(f.idea),f.refName?f.refRole+' — '+f.refName:'',f.route==='template'&&tplAt(f.template)?'Template — '+tplAt(f.template)[0]:'',next,next?'Show the estimated credits before any generation.':''].filter(Boolean).join('\n');
 }
 function opt(val,name,selected){return '<option value="'+esc(val)+'" '+(String(val)===String(selected)?'selected':'')+'>'+esc(name)+'</option>'}
+const drafts={};
+function pageMarkup(){
+ if(!f)return head('Create Series','Choose an entry point from Home or Works.');
+ const series=f.kind==='series';
+ return '<section id="cw-create-page" aria-label="'+(series?'Create Series':'Start Episode')+'">'+head(series?'Create Series':'Start Episode','', '<button class="btn" type="button" id="cw-create-cancel">← Cancel setup</button>')+
+ '<div id="cw-create-progress" class="cw-create-progress" aria-label="Creation steps"></div><div class="cw-create-layout"><aside id="cw-create-assistant" aria-label="Creative Assistant"></aside><section id="cw-create-form" class="cw-create-surface" aria-label="Series setup"></section></div></section>';
+}
+function setProgress(){
+ const el=document.getElementById('cw-create-progress');if(!el||!f)return;
+ el.innerHTML=['Setup','Start Flow','Review'].map((name,i)=>'<span class="'+(f.step===i?'active':i<f.step?'done':'')+'" '+(f.step===i?'aria-current="step"':'')+'><span class="cw-create-stepnum">'+(i<f.step?'✓':i+1)+'</span><span>'+name+'</span></span>').join('');
+}
+function syncContext(){
+ const x=document.getElementById('cw-create-assistant-context');if(x&&f)x.textContent=[f.kind==='series'?(clean(f.title)||'New series'):[current()?.name||'Existing series',clean(f.title)].filter(Boolean).join(' / '),label(),routeLabel()].join(' · ');
+}
+function assistantText(raw){
+ const q=raw.toLowerCase(),id=/\b(buat|judul|cerita|kisah|karakter|tolong|mulai|saya|ingin|video|gambar|naskah|bahasa|episode)\b/.test(q)&&/\b(buat|judul|cerita|kisah|tolong|mulai|saya|ingin|gambar|naskah|bahasa)\b/.test(q);
+ const t=(en,ind)=>id?ind:en;
+ if(/\b(credits?|biaya|harga|cost|token)\b/.test(q))return {text:t('Start from existing images or video to reduce regeneration. A real estimate depends on the episode duration, provider, and quality; review it later before any production.','Gunakan gambar atau video yang sudah ada untuk menghemat generasi ulang. Estimasi nyata bergantung pada durasi, model, dan kualitas; periksa sebelum produksi.' )};
+ if(/\b(genre|style|gaya|rating|bahasa|language)\b/.test(q))return {text:t('Set the story language here. Genre, tone, rating, style and detailed creative choices can be refined in Story & Flow and Style & Identity after the series is created.','Atur bahasa cerita di sini. Genre, tone, rating, gaya, dan detail kreatif bisa disesuaikan di Story & Flow dan Style & Identity setelah series dibuat.')};
+ if(/\b(judul|title)\s*[:=]/i.test(raw)&&f.kind==='series'){const title=raw.replace(/^.*?\b(judul|title)\s*[:=]\s*/i,'').trim().slice(0,100);if(title)return {text:t('You can use this working title in Setup.','Judul ini bisa digunakan di bagian Setup.'),title};}
+ if(/\b(format|which|pilih|pilihan|cocok)\b/.test(q)&&/webtoon|drama|reels|ad campaign/.test(q)){const mode=/webtoon/.test(q)?'webtoon':/reels/.test(q)?'reels':/ad campaign/.test(q)?'ad':'drama';return {text:t('Choose the format that best fits your first release. You can start from a written idea and add other references later.','Pilih format yang paling cocok untuk rilis pertamamu. Mulai dari ide tertulis dan tambahkan referensi lain nanti.'),mode};}
+ if(/\b(referensi|reference|mulai dari|start from|upload)\b/.test(q)&&/\b(video|gambar|image|foto)\b/.test(q)){const route=/\bvideo\b/.test(q)?'video':'image';return {text:t('Use a guided reference start. Add the file, choose its role and confirm permission; describe what should happen next.','Gunakan jalur referensi. Tambahkan media, pilih perannya, konfirmasi izin penggunaan, lalu jelaskan adegan selanjutnya.'),route};}
+ if(/\b(template|blank|kosong)\b/.test(q)){const route=/\b(blank|kosong)\b/.test(q)?'blank':'template';return {text:route==='template'&&f.kind==='episode'?t('Keep the existing series canon and select a story or image reference for this episode.','Pertahankan canon series dan pilih cerita atau referensi gambar untuk episode ini.'):t('You can choose this starting point in Setup; detailed creative decisions remain editable.','Pilihan ini tersedia di Setup; detail kreatif bisa diubah setelahnya.'),...(route==='template'&&f.kind==='episode'?{}:{route})};}
+ if(/\b(episode|chapter|bab)\b/.test(q)&&/\b(first|pertama|berapa|how many)\b/.test(q))return {text:t('You can optionally create Episode 1 at Review, or create the series without an episode and develop it later.','Di Review, kamu bisa membuat draft Episode 1 sekaligus atau membuat series terlebih dahulu tanpa episode.')};
+ return {text:t('This can be a useful starting brief. Add it to the form, refine it as needed, and confirm it at Review. Nothing will be generated until you choose a production action.','Ide ini bisa menjadi brief awal. Tambahkan ke form, sesuaikan, lalu konfirmasi di Review. Tidak ada generasi media otomatis.'),idea:raw};
+}
+function renderAssistant(){
+ const el=document.getElementById('cw-create-assistant');if(!el||!f)return;
+ const a=f.chat;
+ el.innerHTML='<section class="v31-assistant cw-create-chat"><div class="v31-assistant-header"><div class="row between"><strong>✦ Creative Assistant</strong><span class="v31-kpi">Preview</span></div><div id="cw-create-assistant-context" class="v31-muted"></div></div><div id="cw-create-chat-history" class="v31-chat-history" role="log" aria-live="polite">'+a.messages.slice(-14).map((m,i)=>'<div class="v31-chat-turn '+(m.role==='user'?'user':'assistant')+'"><span class="v31-chat-role">'+(m.role==='user'?'You':'Creative Assistant')+'</span>'+esc(m.text)+(m.idea?'<br><button type="button" class="v31-chat-route" data-cw-chat-apply="'+i+'" data-field="idea">Add to brief →</button>':'')+(m.title?'<br><button type="button" class="v31-chat-route" data-cw-chat-apply="'+i+'" data-field="title">Use suggested title →</button>':'')+(m.mode?'<br><button type="button" class="v31-chat-route" data-cw-chat-apply="'+i+'" data-field="mode">Use '+esc(formats.find(x=>x[0]===m.mode)?.[1]||m.mode)+' →</button>':'')+(m.route?'<br><button type="button" class="v31-chat-route" data-cw-chat-apply="'+i+'" data-field="route">Use '+esc(routes.find(x=>x[0]===m.route)?.[1]||m.route)+' →</button>':'')+'</div>').join('')+'</div><div class="v31-chat-controls"><form id="cw-create-chat-form"><label for="cw-create-chat-input" class="v31-label">Ask or describe your idea</label><textarea id="cw-create-chat-input" maxlength="1500" placeholder="e.g. Saya ingin mulai dari video referensi…">'+esc(a.input)+'</textarea><div class="v31-chat-footer"><span class="v31-muted">In any language</span><button type="submit" class="next">Send ↗</button></div></form><div class="v31-muted cw-create-chat-note">Demo guidance only. No live AI or credit charge.</div></div></section>';
+ syncContext();
+ const input=el.querySelector('#cw-create-chat-input');
+ input.oninput=e=>a.input=e.target.value;
+ el.querySelector('#cw-create-chat-form').onsubmit=e=>{e.preventDefault();const raw=clean(a.input);if(!raw)return;a.messages.push({role:'user',text:raw},{role:'assistant',...assistantText(raw)});a.input='';renderAssistant();document.getElementById('cw-create-chat-input')?.focus({preventScroll:true});};
+ input.onkeydown=e=>{if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();el.querySelector('#cw-create-chat-form').requestSubmit()}};
+ const recent=a.messages.slice(-14);
+ el.querySelectorAll('[data-cw-chat-apply]').forEach(b=>b.onclick=()=>{
+  const m=recent[Number(b.dataset.cwChatApply)],field=b.dataset.field,val=m?.[field];if(!val)return;
+  if(field==='idea'){
+   if(!f.idea.includes(val)){const next=[clean(f.idea),val].filter(Boolean).join('\n\n');if(next.length>1500){a.messages.push({role:'assistant',text:'Your brief is already near its length limit. Edit or shorten it in the form first.'});renderAssistant();return}f.idea=next;}
+   if(f.route==='blank'){f.route='story';f.firstEpisode=false;}
+   renderStep(f.step===2?1:f.step);notify('Idea added to the starting brief.');
+  }else if(field==='title'&&f.kind==='series'){f.title=val;renderStep(0)}
+  else if(field==='mode'&&f.kind==='series'){f.mode=val;renderStep(0)}
+  else if(field==='route'&&(f.kind==='series'||val!=='template')){if(f.route!==val){f.refName='';f.files=[];f.refRole='';f.rights=false;}f.route=val;renderStep(0)}
+ });
+ const hist=el.querySelector('#cw-create-chat-history');hist.scrollTop=hist.scrollHeight;
+}
+function mount(){
+ if(S.persona!=='creator'||S.page!=='Create Series'||!f)return;
+ d=document.getElementById('cw-create-form');if(!d)return;
+ document.getElementById('cw-create-cancel').onclick=cancel;
+ renderStep(f.step);renderAssistant();
+}
+function cancel(){
+ if(!f)return;const page=f.returnPage;
+ delete drafts[f.key];f=null;
+ S.page=page||'Home';S.drawer=false;S.modal='';render();window.scrollTo(0,0);
+ notify('Setup discarded. No new project or episode was created.');
+}
+window.cwCreatePageMarkup=pageMarkup;
+window.cwCreateMount=mount;
+
 function renderStep(step){
  f.step=step;const series=f.kind==='series',p=current(),story=!series?v31StoryState():null;
- const heading=step===0?(series?'Create Series':'Start Episode'):step===1?'Start Flow · '+routeLabel():'Review '+(series?'new series':'episode brief');
+ const heading=step===0?(series?'Series setup':'Episode setup'):step===1?'Start Flow · '+routeLabel():'Review '+(series?'new series':'episode brief');
  const help=step===0?(series?'Choose a format and how you want to start. No project is created until you confirm.':'Plan a new episode or continue an existing one without changing the series canon.'):step===1?'Add the information you already have. You can refine it in the Creative Assistant.':'Confirm the details before continuing to your workspace.';
- let body='<div class="cw-create-progress"><span class="'+(step===0?'active':'')+'">Setup</span><span class="'+(step===1?'active':'')+'">Start Flow</span><span class="'+(step===2?'active':'')+'">Review</span></div><h2 id="cwf-title">'+heading+'</h2><p>'+help+'</p>';
+ let body='<h2 id="cw-create-step-title">'+heading+'</h2><p class="cw-create-help">'+help+'</p>';
  if(step===0){
   body+='<form id="cw-create-setup">';
   if(series){
@@ -1491,16 +1554,17 @@ function renderStep(step){
   const ep=series?'':(f.episode==='new'?clean(f.title)||'Episode '+(story.serial+1):story.episodes.find(x=>x.id===f.episode)?.title);
   body+='<dl class="cw-create-review"><div><dt>'+ (series?'Series':'Existing series')+'</dt><dd>'+esc(series?f.title:p?.name)+'</dd></div>'+(!series?'<div><dt>Episode</dt><dd>'+esc(ep)+'</dd></div>':'')+'<div><dt>Format</dt><dd>'+esc(label())+'</dd></div><div><dt>Starting point</dt><dd>'+esc(routeLabel())+'</dd></div><div><dt>Language</dt><dd>'+esc({auto:'Auto',id:'Indonesian',en:'English',other:'Other'}[f.language]||'Auto')+'</dd></div></dl>'+(f.route!=='blank'?'<div class="brief">'+esc(brief())+'</div>':'<p>Your workspace starts empty. No sample premise or sample episodes will be inserted.</p>')+(series&&f.route!=='blank'?'<label class="cw-create-check"><input type="checkbox" id="cw-create-first-episode" '+(f.firstEpisode?'checked':'')+'> Also create an Episode 1 draft from this brief</label>':'')+'<p class="cw-create-note">No AI generation, credit deduction, publication, or server upload occurs in this demo.</p><div class="cw-create-actions"><button type="button" data-cwf-back>Edit</button><button class="next" type="button" id="cw-create-confirm">'+(series?'Create Series':'Open episode workspace')+' →</button></div>';
  }
- d.innerHTML='<div class="bar"><strong>'+(series?'NEW SERIES':'EXISTING SERIES')+'</strong><button type="button" data-cwf-close aria-label="Close">×</button></div>'+body;
- d.querySelectorAll('[data-cwf-close]').forEach(b=>b.onclick=()=>d.close());
+ d.innerHTML=body;
+ setProgress();syncContext();
+ d.querySelectorAll('[data-cwf-close]').forEach(b=>b.onclick=cancel);
  d.querySelectorAll('[data-cwf-back]').forEach(b=>b.onclick=()=>renderStep(step===2&&f.route==='blank'?0:step-1));
  const q=id=>d.querySelector('#cw-create-'+id);
  if(step===0){
   const title=q('title'),lang=q('lang'),episode=d.querySelector('#cw-episode-choice');
-  if(title)title.oninput=e=>f.title=e.target.value;
+  if(title)title.oninput=e=>{f.title=e.target.value;syncContext()};
   lang.onchange=e=>f.language=e.target.value;
   if(episode)episode.onchange=e=>{f.episode=e.target.value;f.title='';renderStep(0)};
-  d.querySelectorAll('[data-cwf-mode]').forEach(b=>b.onclick=()=>{f.mode=b.dataset.cwfMode;d.querySelectorAll('[data-cwf-mode]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b))})});
+  d.querySelectorAll('[data-cwf-mode]').forEach(b=>b.onclick=()=>{f.mode=b.dataset.cwfMode;syncContext();d.querySelectorAll('[data-cwf-mode]').forEach(x=>{x.classList.toggle('selected',x===b);x.setAttribute('aria-pressed',String(x===b))})});
   d.querySelectorAll('[data-cwf-route]').forEach(b=>b.onclick=()=>{if(f.route!==b.dataset.cwfRoute){f.refName='';f.refRole='';f.rights=false;f.files=[];}f.route=b.dataset.cwfRoute;renderStep(0)});
   q('setup').onsubmit=e=>{e.preventDefault();if(series&&!clean(f.title)){title.setCustomValidity('Enter a series title.');title.reportValidity();title.oninput=()=>{title.setCustomValidity('');f.title=title.value};return}renderStep(f.route==='blank'?2:1)};
  }
@@ -1517,11 +1581,11 @@ function renderStep(step){
   q('brief').onsubmit=e=>{e.preventDefault();const ref=['image','video'].includes(f.route);if(ref&&(!f.refName||!f.rights)){q('error').textContent='Choose a reference and confirm permission.';return}if(f.route==='template'&&(f.template===''||!tplAt(f.template))){q('error').textContent='Select a template.';return}if(f.route!=='template'&&!clean(f.idea)){q('error').textContent='Add a short idea.';return}if(brief().length>2450){q('error').textContent='Shorten the brief before continuing.';return}renderStep(2)};
  }
  if(step===2){if(q('first-episode'))q('first-episode').onchange=e=>f.firstEpisode=e.target.checked;q('confirm').onclick=finish;}
- d.scrollTop=0;
+ syncContext();
 }
 function finish(){
  const ps=v31ProjectIndexState(),isSeries=f.kind==='series',p=current(),draft=f.route==='blank'?'':brief(),title=clean(f.title);
- if(!isSeries&&(!p||p.id!==f.projectId)){d.close();notify('Project changed; reopen Start Episode.');return;}
+ if(!isSeries&&(!p||p.id!==f.projectId)){cancel();notify('Project changed; reopen Start Episode.');return;}
  if(isSeries){
   if(!title)return renderStep(0);
   if(!S.v31ProjectState)S.v31ProjectState={};
@@ -1529,7 +1593,7 @@ function finish(){
   let id='new-project-'+(++ps.created);while(ps.projects.some(x=>x.id===id))id='new-project-'+(++ps.created);
   const tpl=f.route==='template'?tplAt(f.template):null;
   ps.projects.unshift({id,name:title,mode:f.mode,status:'Draft',cover:tpl?.[1]||'',summary:label()+' · Draft series'});
-  ps.active=id;S.v31={space:'story',panel:'space',mode:f.mode,detail:false,stage:0,refs:!!f.refName,previous:false,version:1,results:{},prompts:{},storyboards:[],clips:[],storyFlow:{preset:tpl?.[0]||'',premise:clean(f.idea),objective:'',selected:null,serial:0,episodes:[]},storyLanguage:f.language,startBrief:draft,startRoute:f.route,startReferences:f.refName?[{name:f.refName,role:f.refRole,rightsConfirmed:f.rights}]:[],assistant:{draft,messages:[{role:'assistant',text:draft?'Your series draft is ready. Review the starting brief, then send it when you are ready to develop your story.':'Your blank series is ready. Add a premise or build it gradually using the Creative Assistant.'}]}};
+  ps.active=id;S.v31={space:'story',panel:'space',mode:f.mode,detail:false,stage:0,refs:!!f.refName,previous:false,version:1,results:{},prompts:{},storyboards:[],clips:[],storyFlow:{preset:tpl?.[0]||'',premise:clean(f.idea),objective:'',selected:null,serial:0,episodes:[]},storyLanguage:f.language,startBrief:draft,startRoute:f.route,startReferences:f.refName?[{name:f.refName,role:f.refRole,rightsConfirmed:f.rights}]:[],assistant:{draft,messages:[...f.chat.messages.map(m=>({role:m.role,text:m.text})),...(f.chat.input.trim()?[{role:'assistant',text:'Unsent setup note retained: '+f.chat.input}]:[]),{role:'assistant',text:draft?'Your series draft is ready. Review the starting brief, then send it when you are ready to develop your story.':'Your blank series is ready. Add a premise or build it gradually using the Creative Assistant.'}]}};
   if(f.firstEpisode&&f.route!=='blank'){const e={id:'ep-1',title:'Episode 1',summary:clean(f.idea),dialogue:'',revision:1};S.v31.storyFlow.episodes.push(e);S.v31.storyFlow.serial=1;S.v31.storyFlow.selected=e.id;}
   S.storyLanguage=f.language==='id'?'Indonesian':f.language==='en'?'English':'Auto · follows your message';
  }else{
@@ -1538,9 +1602,9 @@ function finish(){
   if(!ep){const num=++st.serial;ep={id:'ep-'+num,title:title||'Episode '+num,summary:clean(f.idea),dialogue:'',revision:1};st.episodes.push(ep);}
   st.selected=ep.id;v.space='story';v.panel='space';v.preparedEpisodeId=null;
   v.episodeStartBriefs=v.episodeStartBriefs||{};v.episodeStartBriefs[ep.id]={draft,route:f.route,references:f.refName?[{name:f.refName,role:f.refRole,rightsConfirmed:f.rights}]:[]};
-  if(draft){const a=v31AssistantState();if(a.draft.trim())a.messages.push({role:'assistant',text:'Previous unsent brief retained for your reference: '+a.draft});a.draft=(ep.title+' · '+draft).slice(0,2500);a.messages.push({role:'assistant',text:'Episode brief prepared for '+ep.title+'. Approved series details and existing episode content have not been replaced.'});}
+  if(draft){const a=v.assistant||(v.assistant={draft:'',messages:[]});a.messages.push(...f.chat.messages.map(m=>({role:m.role,text:m.text})));if(f.chat.input.trim())a.messages.push({role:'assistant',text:'Unsent setup note retained: '+f.chat.input});if(a.draft.trim())a.messages.push({role:'assistant',text:'Previous unsent brief retained for your reference: '+a.draft});a.draft=(ep.title+' · '+draft).slice(0,2500);a.messages.push({role:'assistant',text:'Episode brief prepared for '+ep.title+'. Approved series details and existing episode content have not been replaced.'});}
  }
- d.close();S.page='Works';S.modal='';S.drawer=false;cwPhone=draft?'Chat':'Editor';cwWide='Split';render();
+ delete drafts[f.key];f=null;S.page='Works';S.modal='';S.drawer=false;cwPhone=draft?'Chat':'Editor';cwWide='Split';render();
  const chat=document.getElementById('v31-chat-input');if(draft&&chat){chat.focus({preventScroll:true})}
  notify(isSeries?'Series draft created.':'Episode workspace is ready.');
 }
@@ -1548,9 +1612,17 @@ function open(kind='series',opts={}){
  if(!isCW()){S.modal='new-series';render();return}
  const p=current(),v=v31init();
  if(kind==='episode'&&!p)return;
- f={kind,projectId:p?.id,step:0,mode:kind==='episode'?v.mode:opts.mode||'drama',title:opts.title||'',language:kind==='episode'?(v.storyLanguage||'auto'):'auto',firstEpisode:false,route:opts.route||'story',episode:'new',idea:opts.idea||'',template:opts.template??'',refName:'',refRole:'',rights:false,files:[]};
- // Creation is staged; nothing in existing project records is changed until confirmation.
- renderStep(0);if(!d.open)d.showModal();
+ const key=kind==='series'?'series':'episode:'+p.id;
+ const old=drafts[key],returnPage=S.page==='Create Series'?(old?.returnPage||f?.returnPage||'Home'):S.page;
+ f=old||{key,kind,projectId:p?.id,step:0,mode:kind==='episode'?v.mode:opts.mode||'drama',title:opts.title||'',language:kind==='episode'?(v.storyLanguage||'auto'):'auto',firstEpisode:false,route:opts.route||'story',episode:'new',idea:opts.idea||'',template:opts.template??'',refName:'',refRole:'',rights:false,files:[],chat:{input:'',messages:[{role:'assistant',text:kind==='series'?'Tell me what you want to create. I can help you choose a format, title and starting point. Your series is not created until you confirm.':'Tell me what you want to develop for this episode. The series canon and previous episodes will remain unchanged.'}]}};
+ if(old&&opts.idea&&!f.idea)f.idea=opts.idea;
+ if(old&&opts.title&&!f.title)f.title=opts.title;
+ if(old&&opts.mode&&kind==='series'){f.mode=opts.mode;f.step=0;}
+ if(old&&opts.route&&f.route!==opts.route){f.step=0;f.chat.messages.push({role:'assistant',text:'You have an existing setup draft. Choose the new starting point in Setup if you want to change it.'});}
+ if(f.idea&&!f.chat.messages.some(m=>m.role==='user'))f.chat.messages.push({role:'user',text:f.idea});
+ f.returnPage=returnPage;drafts[key]=f;
+ S.page='Create Series';S.drawer=false;S.modal='';render();window.scrollTo(0,0);
+ 
 }
 document.addEventListener('click',e=>{
  const b=e.target.closest('[data-action="new-series"],[data-action="v31-project-create"],[data-action="v31-template-project"],[data-action="v31-create-from-chat"],[data-action="v31-create-format"],[data-action="v31-episode-guide"],.cwf-open');
@@ -1593,4 +1665,56 @@ document.addEventListener('click',e=>{
 #cwf .cw-create-note{font-size:12px;color:#776b83}
 #cwf .cw-create-required{color:#7829da}
 @media(max-width:520px){#cwf{width:95vw;padding:14px;max-height:93dvh}#cwf .cw-create-options.routes{grid-template-columns:minmax(0,1fr)}#cwf .cw-create-choice{padding:8px;gap:7px}#cwf .cw-create-icon{width:28px;height:28px}#cwf input,#cwf select,#cwf textarea{font-size:16px}#cwf .cw-create-actions{padding-bottom:calc(9px + env(safe-area-inset-bottom))}}
-</style><script>if(location.hash==="#create-series"){navigate("Home");requestAnimationFrame(()=>document.querySelector('.cw-home-create [data-action="new-series"]')?.click())}</script></body></html>
+</style><script>if(location.hash==="#create-series"){navigate("Home");requestAnimationFrame(()=>document.querySelector('.cw-home-create [data-action="new-series"]')?.click())}</script><style>/* Studio creation workspace, deliberately not a modal. */
+#cw-create-page{min-width:0;max-width:1440px;margin:0 auto}
+#cw-create-page .page-head{margin-bottom:16px}
+#cw-create-page .cw-create-progress{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 16px}
+#cw-create-page .cw-create-progress>span{display:flex;gap:8px;align-items:center;background:#eeeaf3;border:1px solid #e4deed;border-radius:10px;padding:11px 12px;font-size:13px;font-weight:650;color:#6d627d;min-width:0}
+#cw-create-page .cw-create-progress .active{background:#f0e6ff;color:#6826c6;border-color:#caa8ef}
+#cw-create-page .cw-create-progress .done{color:#5e467d;background:#f6f1fc}
+#cw-create-page .cw-create-stepnum{display:grid;place-items:center;width:24px;height:24px;flex:none;border-radius:50%;background:white;color:#7c42cc;font-size:12px}
+#cw-create-page .active .cw-create-stepnum{background:#772ad1;color:white}
+#cw-create-page .cw-create-layout{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,1fr);gap:16px;align-items:start}
+#cw-create-form{grid-column:1;grid-row:1;background:white;border:1px solid #e6dff0;border-radius:16px;padding:clamp(16px,2.3vw,26px);min-width:0}
+#cw-create-assistant{grid-column:2;grid-row:1;min-width:0;position:sticky;top:82px}
+#cw-create-page .cw-create-chat{width:100%;max-width:none;background:#fff;overflow:hidden}
+#cw-create-page .cw-create-chat .v31-chat-history{min-height:170px;max-height:340px;overflow-y:auto;overflow-wrap:anywhere}
+#cw-create-page .cw-create-chat .v31-chat-controls{min-width:0}
+#cw-create-page .cw-create-chat textarea{width:100%;min-height:90px;resize:vertical}
+#cw-create-page .cw-create-chat-note{margin-top:6px}
+#cw-create-page h2{font-size:22px;margin:0 0 6px}
+#cw-create-page .cw-create-help{font-size:13px;color:#756a84;margin:0 0 18px}
+#cw-create-form label{display:block;font-size:13px;font-weight:650;margin:14px 0 6px}
+#cw-create-form input:not([type=checkbox]),#cw-create-form textarea,#cw-create-form select{display:block;width:100%;min-width:0;max-width:100%;padding:10px 12px;font:inherit;color:#2c223d;background:#fff;border:1px solid #ded5e9;border-radius:9px}
+#cw-create-form textarea{min-height:140px;resize:vertical}
+#cw-create-form button{font:inherit;font-size:13px;font-weight:650;padding:10px 12px;cursor:pointer;border:1px solid #ded5e9;background:white;color:#3b2c4c;border-radius:9px;max-width:100%}
+#cw-create-form button:hover{border-color:#823cda;background:#faf5ff}
+#cw-create-form .cw-create-options{display:grid;gap:9px;grid-template-columns:repeat(2,minmax(0,1fr))}
+#cw-create-form .cw-create-choice{display:flex;align-items:center;gap:10px;text-align:left;min-width:0;width:100%;padding:12px;line-height:1.35}
+#cw-create-form .cw-create-choice.selected{border:1.5px solid #823cda;background:#f3eaff;box-shadow:inset 0 0 0 1px #823cda}
+#cw-create-form .cw-create-choice strong{font-size:13px;display:block;margin-bottom:3px}
+#cw-create-form .cw-create-choice small{display:block;font-size:11px;font-weight:450;line-height:1.4;color:#776982}
+#cw-create-form .cw-create-icon{background:#f1e7fd;color:#722bc9;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none}
+#cw-create-form .cw-create-icon svg{width:19px;height:19px}
+#cw-create-form .cw-create-start{font-size:15px;margin:20px 0 10px}
+#cw-create-form .cw-create-actions{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-top:22px;padding-top:14px;border-top:1px solid #eee6f4}
+#cw-create-form .cw-create-actions .next{background:#7229ce;color:white;border-color:#7229ce;padding:11px 16px}
+#cw-create-form .cw-create-actions .next:hover{background:#5920aa;color:#fff}
+#cw-create-form .cw-create-context{border:1px solid #e9dff4;padding:14px;border-radius:10px;background:#faf7fe;overflow-wrap:anywhere}
+#cw-create-form .cw-create-context small{display:block;margin-top:4px;color:#776b83}
+#cw-create-form .cw-create-check{display:flex;gap:9px;align-items:flex-start;font-weight:450;line-height:1.4}
+#cw-create-form .cw-create-check input{margin-top:3px;accent-color:#7829da;flex:none}
+#cw-create-form .cw-create-refname{padding:8px 0;font-size:12px;color:#78698b;overflow-wrap:anywhere}
+#cw-create-form .cw-create-review{margin:12px 0;border:1px solid #e9e0f2;border-radius:10px;padding:6px 12px}
+#cw-create-form .cw-create-review div{display:flex;align-items:flex-start;justify-content:space-between;padding:9px 0;gap:10px;border-bottom:1px solid #eee7f4}
+#cw-create-form .cw-create-review div:last-child{border:0}
+#cw-create-form .cw-create-review dt{color:#71647f;font-size:13px}
+#cw-create-form .cw-create-review dd{font-weight:650;text-align:right;overflow-wrap:anywhere;margin:0;font-size:13px}
+#cw-create-form .brief{white-space:pre-wrap;overflow-wrap:anywhere;background:#f8f3fd;border:1px solid #eee3f7;border-radius:10px;padding:14px;margin:15px 0;font-size:13px;line-height:1.6}
+#cw-create-form .cw-create-error{color:#a72342;font-size:13px}
+#cw-create-form .cw-create-note{font-size:12px;color:#776b83}
+#cw-create-form .cw-create-required{color:#7829da}
+#cw-create-form #cw-create-sample,#cw-create-form #cw-create-example{margin-top:8px}
+@media(max-width:1080px){#cw-create-page .cw-create-layout{grid-template-columns:minmax(0,1fr)}#cw-create-assistant{position:static;grid-column:1;grid-row:1}#cw-create-form{grid-column:1;grid-row:2}#cw-create-page .cw-create-chat .v31-chat-history{min-height:72px;max-height:180px}#cw-create-page .cw-create-chat textarea{min-height:64px}#cw-create-form{padding:17px}}
+@media(max-width:520px){#cw-create-page .cw-create-progress{gap:5px;margin-bottom:12px}#cw-create-page .cw-create-progress>span{padding:8px 5px;gap:4px;font-size:11px;justify-content:center}#cw-create-page .cw-create-stepnum{width:20px;height:20px;font-size:10px}#cw-create-page .cw-create-layout{gap:12px}#cw-create-form{padding:14px;border-radius:13px}#cw-create-form h2{font-size:19px}#cw-create-form .cw-create-options.routes{grid-template-columns:minmax(0,1fr)}#cw-create-form .cw-create-choice{padding:10px;gap:8px}#cw-create-form .cw-create-icon{width:30px;height:30px}#cw-create-form input:not([type=checkbox]),#cw-create-form select,#cw-create-form textarea,#cw-create-page .cw-create-chat textarea{font-size:16px}#cw-create-form .cw-create-actions .next{max-width:75%;white-space:normal}#cw-create-page .page-head{gap:9px;flex-wrap:wrap}#cw-create-page .page-head h1{font-size:23px}}
+</style></body></html>
