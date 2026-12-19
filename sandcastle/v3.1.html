@@ -719,9 +719,9 @@ function cwProdProjectShared(){
 function v31ProjectList(){
 const s=v31ProjectIndexState();
 return head('Works','Your projects and creative productions.')+cwProdOverview(s.projects)+
-'<div class="v31-project-head"><div><h2 style="margin:0 0 3px">My Projects</h2><div class="v31-muted">Open a project to develop its six Creative Spaces and production outputs.</div></div><div class="actions"><button class="btn primary" data-action="v31-project-create">＋ '+(S.persona==='creator'?'Create Series':'Create New')+'</button><button class="btn" data-action="v31-project-templates">Create from Template</button></div></div>'+
+'<div class="v31-project-head"><div><h2 style="margin:0 0 3px">My Projects</h2><div class="v31-muted">Open a project to continue your story, manage episodes and prepare production.</div></div><div class="actions"><button class="btn primary" data-action="v31-project-create">＋ '+(S.persona==='creator'?'Create Series':'Create New')+'</button><button class="btn" data-action="v31-project-templates">Create from Template</button></div></div>'+
 '<div class="v31-project-grid">'+cwProdFilteredProjects(s.projects).map(p=>'<article class="v31-project-card"><img src="'+v31escape(ASSETS[p.cover]||ASSETS.hero)+'" alt=""><div class="v31-project-card-body"><span class="v31-kpi">'+v31escape(p.status)+'</span><h3>'+v31escape(p.name)+'</h3><div class="v31-muted">'+v31escape(p.summary)+'</div><button data-action="v31-project-open" data-value="'+v31escape(p.id)+'">Open project →</button></div></article>').join('')+'</div>'+
-'<div class="v31-dash"><strong>Works</strong><p class="v31-muted">This is your project list. Individual projects contain Creative Spaces and the derived Storyboards & Clip Plans / Video Clips workspaces. The project cards are illustrative.</p></div>';
+'<div class="v31-dash"><strong>Works</strong><p class="v31-muted">This is your project list. Open a series in Easy Mode for guided production, or switch to Advanced for detailed creative controls. Project cards are illustrative.</p></div>';
 }
 function v31WorksScreen(){
 return v31ProjectIndexState().active?creativeSpacesV31():v31ProjectList();
@@ -917,6 +917,7 @@ function cwCastSuggest(){
 function cwCastSaveCurrent(){
  const st=v31EntityState('characters'),ch=st.records.find(x=>x.id===st.active);if(!ch)return;
  if(ch.avatarKind&&!ch.rightsConfirmed){notify('Confirm permission before saving a real-person reference.');return;}
+ const existing=cwCastSource(ch.sourceId);if(existing&&existing.owner===v31ProjectIndexState().active&&existing.version===(ch.localVersion||1)&&existing.name===ch.name){notify('This character revision is already in the Library.');return;}
  S.cwCharLibrarySeq=(S.cwCharLibrarySeq||0)+1;const uid='char-library-'+S.cwCharLibrarySeq;
  const record={...ch,uid,owner:v31ProjectIndexState().active,assets:[...(ch.assets||[])],version:ch.localVersion||1};
  v31SharedEntityCatalog().characters.push(record);ch.sourceId=uid;ch.sourceProject=record.owner;notify('Character reference revision saved in the local Character Library preview.');render();
@@ -1529,7 +1530,7 @@ ps.active=id;S.v31={space:'story',panel:'space',mode:'drama',detail:false,stage:
 if(act==='v31-project-templates'){v31templateState().tab='projects';navigate('Templates');return;}
 if(act==='v31-chat-send'){v31SendChat();return;}
 if(act==='v31-promo-open'){if(S.persona==='creator'){const ps=v31ProjectIndexState();if(ps.active)S.cwPromoProject=ps.active;navigate('Publish & Schedule');requestAnimationFrame(()=>document.getElementById('cw-promo')?.scrollIntoView({block:'start'}));}return;}
-if(act==='v31-chat-route'){if(cwEasyIs()&&v31ProjectIndexState().active)return cwEasyRoute(val);v31init().space=val;navigate('Works');return;}
+if(act==='v31-chat-route'){if(cwEasyIs()&&v31ProjectIndexState().active)return cwEasyRoute(val);const v=v31init();v.space=val==='flow'?'story':val;v.panel='space';navigate('Works');return;}
 if(act&&(/^(v31-tpl-|v31-select-preset|v31-asset-|v31-template-project)/).test(act))return v31TemplateLibraryAction(act,val);
  if(act&&act.indexOf('v31-')===0)return v31action(act,val,el);
  if(act==='agency-topup-choice'){S.agencyTopupChoice=Number(val);return render()}
