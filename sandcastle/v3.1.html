@@ -842,7 +842,12 @@ function cwAssistGenQuote(op=''){
   if(!idea){g.error='Describe your idea first, or send a message to the assistant.';render();return;}
   const t=idea.toLowerCase(),adv=!!v.detail,web=v.mode==='webtoon';
   const kind=op==='preview'?'Visual preview':op==='full'?(web?'Webtoon episode':'Micro-drama episode'):/episode|serial|series|cerita|story|script|naskah|drama/.test(t)?(web?'Webtoon episode':'Micro-drama episode'):/voice|suara|narasi|dialogue/.test(t)?'Voice':/image|gambar|poster|thumbnail|panel/.test(t)?'Image':/video|clip|shot|adegan/.test(t)?'Video clip':(web?'Webtoon episode':'Micro-drama episode');
-  const budget=kind==='Micro-drama episode'&&v.mode==='drama'?apGet():null; const img=adv?g.image:'Qwen Image',vid=adv?g.video:'Wan',voice=adv?g.voice:'ElevenLabs',res=budget&&parseInt(budget.min)>parseInt(adv?g.resolution:'720p')?budget.min:adv?g.resolution:'720p';
+  const selectedVoiceEp=v31StoryState().episodes.find(e=>e.id===v31StoryState().selected);
+  if(selectedVoiceEp&&['Voice','Micro-drama episode'].includes(kind)&&vcFor(selectedVoiceEp).some(x=>x.on&&!x.profile)){
+    g.quote=null;g.error='Locked voice missing. Review the speaker in Character Bible before quoting dialogue. Visual previews remain available.';render();return
+  }
+  const lockedVoices=selectedVoiceEp?vcFor(selectedVoiceEp).filter(x=>x.on&&x.profile):[];
+  const budget=kind==='Micro-drama episode'&&v.mode==='drama'?apGet():null; const img=adv?g.image:'Qwen Image',vid=adv?g.video:'Wan',voice=lockedVoices.length?'ElevenLabs · '+lockedVoices.map(x=>x.profile.label+' v'+x.rev).join(', ')+' (locked)':adv?g.voice:'ElevenLabs',res=budget&&parseInt(budget.min)>parseInt(adv?g.resolution:'720p')?budget.min:adv?g.resolution:'720p';
   const ic=img.includes('Gemini')?32:24,vc=(vid.includes('Seedance')?46:vid.includes('Kling')?42:32)*(res==='1080p'?1.5:1),lines=[];
   const reuse=kind.endsWith(' episode')&&budget?.reuse!==false?cwReusable():[],frames=budget&&!budget.reuse?6:reuse.includes('Images')?4:6;
   if(kind==='Visual preview')lines.push(['Character & scene references',img,ic*2]);
@@ -1085,13 +1090,13 @@ const portrait=ch.portrait?'<img src="'+ASSETS.romance+'" alt="Illustrative port
 const turnLabels=['Front','Right','Back','Left'];
 const turnaround='<div class="v31-turn-grid">'+turnLabels.map((name,i)=>'<div class="v31-turn-view"><div class="v31-turn-silhouette">'+(['♟','♟','♟','♟'][i])+'</div><span>'+name+'</span></div>').join('')+'</div>';
 const visualNotice=ch.turnaround?'Four-view layout proposed. Visuals remain schematic placeholders; no true 360-degree model was generated.':'A 360° turnaround means a consistent multi-view reference sheet (front, sides, back), not an actual rotating 3D model.';
-const checks='<div class="v31-character-checks"><span class="v31-character-check '+(ch.portrait?'yes':'')+'">Portrait '+(ch.portrait?'proposed':'needed')+'</span><span class="v31-character-check '+(ch.turnaround?'yes':'')+'">Turnaround '+(ch.turnaround?'proposed':'needed')+'</span><span class="v31-character-check yes">Personality draft</span><span class="v31-character-check yes">Voice profile draft</span></div>';
+const checks='<div class="v31-character-checks"><span class="v31-character-check '+(ch.portrait?'yes':'')+'">Portrait '+(ch.portrait?'proposed':'needed')+'</span><span class="v31-character-check '+(ch.turnaround?'yes':'')+'">Turnaround '+(ch.turnaround?'proposed':'needed')+'</span><span class="v31-character-check yes">Personality draft</span><span class="v31-character-check yes">'+(vcRead(ch).i<0?'Voice required':vcRead(ch).on?'Voice locked':'Voice unlocked')+'</span></div>';
 return '<button class="v31-project-back" data-action="v31-entity-back" data-value="characters">← All characters</button>'+(v31init().importKind==='characters'?v31EntityImporter('characters'):'')+'<div class="v31-character-identity"><div><div class="v31-eyebrow">Character Bible · Cross-project reuse</div><h2 style="margin:4px 0">Characters & Outfits</h2><p class="v31-muted">Build a usable character identity from a portrait, outfit-inclusive turnaround, personality and voice.</p>'+(ch.avatarKind?'<p class="v31-muted">Private avatar reference · '+v31escape(ch.referenceName||'')+' · permission confirmed. No generated likeness in this demo.</p>':'')+'</div><div class="actions"><button class="btn" data-action="v31-entity-import-open" data-value="characters">Import character / outfits</button><button class="btn" onclick="cwCastSaveCurrent()">Save character to Library</button>'+(typeof cwRefineProfileAction==='function'?cwRefineProfileAction(ch):'')+'</div></div>'+
 '<label class="v31-label">Selected character</label><select class="v31-select" data-v31-character-select>'+store.records.map(p=>'<option value="'+v31escape(p.id)+'" '+(p.id===ch.id?'selected':'')+'>'+v31escape(p.name)+'</option>').join('')+'</select>'+
-checks+
+checks+vcShow(ch)+
 '<div class="v31-character-layout"><div class="v31-character-tile"><h3>1 · Portrait / Headshot</h3><p class="v31-muted">Establish the face, hair and recognizable character identity.</p><div class="v31-character-photo">'+portrait+'</div><div class="v31-toolrow"><button class="v31-tool" data-action="v31-character-portrait">Propose headshot</button><button class="v31-tool" data-action="v31-character-reference">Reference from Library</button></div></div>'+
 '<div class="v31-character-tile"><h3>2 · 360° Turnaround + Outfit</h3><p class="v31-muted">Full-body front, sides and rear views with a consistent outfit.</p>'+turnaround+'<div class="v31-muted">'+v31escape(visualNotice)+'</div><label class="v31-label">Outfit for turnaround</label><select class="v31-select" data-v31-character-outfit>'+['Flutter 3 — casual','Formal','Action outfit','New outfit concept'].map(x=>'<option value="'+v31escape(x)+'" '+(ch.outfit===x?'selected':'')+'>'+v31escape(x)+'</option>').join('')+'</select><div class="v31-toolrow"><button class="v31-tool" data-action="v31-character-turnaround">Propose turnaround</button><button class="v31-tool" data-action="v31-character-outfit">Refine outfit</button></div></div></div>'+
-'<div class="v31-field-grid"><label><span class="v31-label">Character name</span><input class="v31-character-field" data-v31-character-name value="'+v31escape(ch.name)+'"></label><label><span class="v31-label">Voice identity</span><input class="v31-character-field" data-v31-character-voice value="'+v31escape(ch.voice)+'"></label><label><span class="v31-label">Personality / psychology</span><textarea class="v31-character-field" data-v31-character-personality>'+v31escape(ch.personality)+'</textarea></label><label><span class="v31-label">Creative instructions</span><textarea class="v31-character-field" data-v31-character-notes placeholder="Describe changes to the character, outfit or speech...">'+v31escape(ch.notes)+'</textarea></label></div>'+
+'<div class="v31-field-grid"><label><span class="v31-label">Character name</span><input class="v31-character-field" data-v31-character-name value="'+v31escape(ch.name)+'"></label><label><span class="v31-label">Voice direction (draft only)</span><input class="v31-character-field" data-v31-character-voice value="'+v31escape(ch.voice)+'"></label><label><span class="v31-label">Personality / psychology</span><textarea class="v31-character-field" data-v31-character-personality>'+v31escape(ch.personality)+'</textarea></label><label><span class="v31-label">Creative instructions</span><textarea class="v31-character-field" data-v31-character-notes placeholder="Describe changes to the character, outfit or speech...">'+v31escape(ch.notes)+'</textarea></label></div>'+
 '<div class="v31-toolrow"><button class="btn primary" data-action="v31-character-propose">✦ Propose Character Bible</button><button class="btn" data-action="v31-character-refine">Refine selected element</button></div>'+
 '<div class="v31-result"><strong>Character candidate v'+ch.localVersion+'</strong><p class="v31-muted">Portrait + multi-view outfit references + personality + voice profile are independently versioned parts of one reusable character design. Draft changes are local mockup state, not canon or media generation.</p>'+(detail?'<p class="v31-muted">Details: character entity and outfit/voice identities may each have distinct revision IDs and authorized reference artifacts. A turnaround is an image reference, not a mesh.</p>':'')+'</div>';
 }
@@ -1126,7 +1131,7 @@ return v.storyFlow;
 }
 function v31StoryFlowScreen(episodesOnly=false){
 const s=v31StoryState(),ep=s.episodes.find(x=>x.id===s.selected);
-const episodes=s.episodes.map(x=>'<div class="v31-episode-row '+(x.id===s.selected?'selected':'')+'"><div><strong>'+v31escape(x.title)+'</strong><div class="v31-muted">'+v31escape(x.status||'Draft')+' · '+v31escape(x.summary||'No summary yet')+' · Revision '+x.revision+'</div>'+cwProdEpisodeRow(x)+crRow(v31ProjectIndexState().active,x)+'</div><div class="v31-toolrow"><button data-ep-go="edit" data-ep="'+v31escape(x.id)+'">'+(x.status==='Published'?'Edit revision':'Edit Episode')+'</button><button data-action="v31-episode-prepare" data-value="'+v31escape(x.id)+'">Prepare →</button></div></div>').join('');
+const episodes=s.episodes.map(x=>'<div class="v31-episode-row '+(x.id===s.selected?'selected':'')+'"><div><strong>'+v31escape(x.title)+'</strong><div class="v31-muted">'+v31escape(x.status||'Draft')+' · '+v31escape(x.summary||'No summary yet')+' · Revision '+x.revision+'</div>'+vcSummary(x)+cwProdEpisodeRow(x)+crRow(v31ProjectIndexState().active,x)+'</div><div class="v31-toolrow"><button data-ep-go="edit" data-ep="'+v31escape(x.id)+'">'+(x.status==='Published'?'Edit revision':'Edit Episode')+'</button><button data-action="v31-episode-prepare" data-value="'+v31escape(x.id)+'">Prepare →</button></div></div>').join('');
 return (episodesOnly?'<h2>Episodes</h2><p class="v31-muted">Create or choose an episode, review its story and prepare production.</p><div class="v31-story-grid">':'<div class="v31-eyebrow">Story & Flow · One workspace</div><h2>Story & Flow</h2><p class="v31-muted">Set the story direction once, then develop episodes and dialogue without switching creative spaces.</p>'+
 '<div class="v31-story-grid"><section class="v31-story-panel"><h3>1 · Presets</h3><p class="v31-muted">Starting style and narrative presets can come from Templates. Change them without silently modifying approved visual Bibles.</p><input data-v31-story-field="preset" value="'+v31escape(s.preset)+'"><button class="v31-tool" data-action="v31-story-templates">Browse Templates</button></section>'+
 '<section class="v31-story-panel"><h3>2 · Premise</h3><textarea data-v31-story-field="premise">'+v31escape(s.premise)+'</textarea></section>'+
@@ -1748,7 +1753,7 @@ if(act==='v31-om-library'){navigate('Library');return;}
 if(act==='v31-space'){if(cwEasyIs(v))return cwEasyRoute(val);v.importKind=null;if(!v31ProjectIndexState().active){v31ProjectIndexState().active=v31ProjectIndexState().projects[0].id;}v.space=val;v.panel='space';render();return;}
 
 if(act==='v31-story-templates'){navigate('Templates');return;}
-if(act==='v31-episode-new'){const s=v31StoryState();s.serial++;const id='ep-'+s.serial;s.episodes.push({id,title:'Episode '+s.serial,summary:'',dialogue:'',revision:1});s.selected=id;render();return;}
+if(act==='v31-episode-new'){const s=v31StoryState();s.serial++;const id='ep-'+s.serial;s.episodes.push(vcAttach({id,title:'Episode '+s.serial,summary:'',dialogue:'',revision:1}));s.selected=id;render();return;}
 if(act==='v31-episode-view'){const s=v31StoryState();if(s.episodes.some(x=>x.id===val)){s.selected=val;render();}return;}
 if(act==='v31-episode-save'){const s=v31StoryState(),ep=s.episodes.find(x=>x.id===s.selected);if(ep){if(ep.status==='Published'&&!ep.live)ep.live={...ep};ep.revision++;ep.status='Draft'}render();notify('Episode revision saved in this demo.');return;}
 if(act==='v31-episode-prepare'){
@@ -2302,12 +2307,12 @@ function finish(){
   ps.projects.unshift({id,name:title,mode:f.mode,status:'Draft',cover:tpl?.[1]||'',summary:label()+' · Draft series'});
   ps.active=id;S.v31={space:'story',panel:'space',mode:f.mode,detail:!!f.advanced,easyTab:'assistant',stage:0,refs:!!f.refName,previous:false,version:1,results:{},prompts:{},storyboards:[],clips:[],storyFlow:{preset:tpl?.[0]||'',premise:clean(f.idea),objective:'',selected:null,serial:0,episodes:[]},storyLanguage:f.language,startBrief:draft,startRoute:f.route,startCastMode:f.castMode||'auto',startReferences:f.refName?[{name:f.refName,role:f.refRole,rightsConfirmed:f.rights}]:[],assistant:{draft,messages:[...f.chat.messages.map(m=>({role:m.role,text:m.text})),...(f.chat.input.trim()?[{role:'assistant',text:'Unsent setup note retained: '+f.chat.input}]:[]),{role:'assistant',text:draft?'Your series draft is ready. Review the starting brief, then send it when you are ready to develop your story.':'Your blank series is ready. Add a premise or build it gradually using the Creative Assistant.'}]}};
   if(f.castMode==='library'&&f.castUid)cwCastLink(f.castUid);
-  if(f.firstEpisode&&f.route!=='blank'){const e={id:'ep-1',title:'Episode 1',summary:clean(f.idea),dialogue:'',revision:1};S.v31.storyFlow.episodes.push(e);S.v31.storyFlow.serial=1;S.v31.storyFlow.selected=e.id;}
+  if(f.firstEpisode&&f.route!=='blank'){const e={id:'ep-1',title:'Episode 1',summary:clean(f.idea),dialogue:'',revision:1};S.v31.storyFlow.episodes.push(vcAttach(e));S.v31.storyFlow.serial=1;S.v31.storyFlow.selected=e.id;}
   S.storyLanguage=f.language==='id'?'Indonesian':f.language==='en'?'English':'Auto · follows your message';
  }else{
   const v=v31init(),st=v31StoryState();
   let ep=st.episodes.find(x=>x.id===f.episode);
-  if(!ep){const num=++st.serial;ep={id:'ep-'+num,title:title||'Episode '+num,summary:clean(f.idea),dialogue:'',revision:1};st.episodes.push(ep);}
+  if(!ep){const num=++st.serial;ep={id:'ep-'+num,title:title||'Episode '+num,summary:clean(f.idea),dialogue:'',revision:1};st.episodes.push(vcAttach(ep));}
   st.selected=ep.id;v.space='story';v.panel='space';v.preparedEpisodeId=null;v.detail=!!f.advanced;v.easyTab=draft?'assistant':'episodes';v.easyEdit=null;
   v.episodeStartBriefs=v.episodeStartBriefs||{};v.episodeStartBriefs[ep.id]={draft,route:f.route,references:f.refName?[{name:f.refName,role:f.refRole,rightsConfirmed:f.rights}]:[]};
   if(draft){const a=v.assistant||(v.assistant={draft:'',messages:[]});a.messages.push(...f.chat.messages.map(m=>({role:m.role,text:m.text})));if(f.chat.input.trim())a.messages.push({role:'assistant',text:'Unsent setup note retained: '+f.chat.input});if(a.draft.trim())a.messages.push({role:'assistant',text:'Previous unsent brief retained for your reference: '+a.draft});a.draft=(ep.title+' · '+draft).slice(0,2500);a.messages.push({role:'assistant',text:'Episode brief prepared for '+ep.title+'. Approved series details and existing episode content have not been replaced.'});}
@@ -2674,4 +2679,71 @@ function cwRefineDeepLink(){
 window.addEventListener('hashchange',cwRefineDeepLink);cwRefineDeepLink();
 </script><script>function crLink(){if(location.hash==='#production-works'){crWorks();return}if(/^#budget-(easy|advanced)$/.test(location.hash))crOpen(location.hash==='#budget-advanced')}
 window.addEventListener('hashchange',crLink);crLink();
+</script><style>
+.vcPanel button,.vcPanel summary,.vcPanel select{scroll-margin-block:125px}.vcPanel{margin:14px 0;padding:15px;border:1px solid #dcd0f3;border-radius:14px;background:linear-gradient(115deg,#faf7ff,#f3f8ff);color:#382053;font:14px/1.45 system-ui;overflow-wrap:anywhere}
+.vcPanel .vcRow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:9px}
+.vcPanel strong{font-size:16px}
+.vcPanel p{margin:7px 0 10px;font-size:13px}
+.vcPanel button,.vcPanel select{background:white;border:1px solid #d5c4e8;color:#592693;border-radius:10px;padding:9px 12px;font:600 13px system-ui;max-width:100%;white-space:normal;cursor:pointer}
+.vcPanel button[aria-checked=true]{background:#6425ad;color:white}
+.vcPanel details{border-top:1px solid #e1d9ef;margin-top:11px;padding-top:9px}
+.vcPanel summary{cursor:pointer;color:#592693;font-weight:600}
+.vcPanel small,.vcNote{display:block;font:600 12px/1.5 system-ui;color:#5c407b;margin-top:7px;overflow-wrap:anywhere}
+.vcPanel .vcOn{color:#136745}
+.vcPanel label{display:grid;gap:6px;margin:8px 0}
+</style>
+<script>
+const vcDemo=[
+ {label:'Willow',id:'demo-willow',style:'Warm, deliberate',language:'English · US'},
+ {label:'River',id:'demo-river',style:'Calm, conversational',language:'English · UK'},
+ {label:'Senja',id:'demo-senja',style:'Soft, reflective',language:'Indonesian · Indonesia'}
+].map(p=>({...p,provider:'ElevenLabs',model:'Multilingual v2',stability:55,similarity:80,speed:1}));
+function vcRead(c){
+ if(c.vc)return c.vc;
+ const sample=c.id==='original-c-aurora'&&v31ProjectIndexState().active==='project-aurora';
+ const fallback={on:true,i:sample?0:-1,rev:sample?1:0};
+ if(sample)try{const a=JSON.parse(localStorage.getItem('cw31:aurora:voice'));if(a&&typeof a.on==='boolean'&&Number.isInteger(a.i)&&vcDemo[a.i]&&Number.isSafeInteger(a.rev))return c.vc=a}catch{}
+ return c.vc=fallback
+}
+function vcShow(c){
+ const a=vcRead(c),p=vcDemo[a.i],next=v31StoryState().serial+1;
+ return '<div class="vcPanel" id="vcProfile"><div class="vcRow"><strong>Voice Consistency Lock</strong><button type="button" role="switch" aria-label="Voice Consistency Lock" aria-checked="'+a.on+'" data-vc="toggle">'+(a.on?'● On':'○ Off')+'</button></div>'+
+ '<p>'+(a.on?(p?'Episode '+next+' will reuse this voice when '+v31escape(c.name)+' speaks. Changes to outfits or camera direction won’t change the voice.':'Choose an approved voice before generating dialogue. No automatic substitution.'):'Choose a voice separately for future episodes.')+'</p>'+
+ '<div class="vcRow"><b>'+(p?p.label+' · '+p.provider:'No approved voice')+'</b><span class="vcOn">'+(p?'Profile v'+a.rev:'Setup needed')+'</span></div>'+
+ (p?'<small>'+p.language+' · '+p.style+'</small>':'')+
+ '<details '+(!p?'open':'')+'><summary>Voice profile & settings</summary>'+
+ (p?'<p>Voice ID · '+p.id+'<br>Model · '+p.model+'<br>Stability '+p.stability+'% · Similarity '+p.similarity+'% · Speed '+p.speed+'×</p>':'')+
+ '<label>Approved demo voices<select id="vcPick">'+vcDemo.map((x,i)=>'<option value="'+i+'" '+(i===a.i?'selected':'')+'>'+x.label+' · '+x.language+'</option>').join('')+'</select></label>'+
+ '<button type="button" data-vc="apply">Use for future episodes</button><small>Existing episodes keep their saved profiles. Demo IDs only · No audio is generated.</small></details>'+
+ '<details><summary>Episode history & next episode</summary>'+v31StoryState().episodes.map(e=>'<small>'+v31escape(e.title)+' · '+v31escape(vcLabel(vcFor(e).find(z=>z.id===c.id)))+'</small>').join('')+
+ '<small>Next episode · '+vcLabel(vcSnapshot(c))+'</small><p>Review dialogue audio before generating video.</p><button type="button" data-vc="next">Start Episode '+next+' →</button></details></div>'
+}
+function vcSnapshot(c){const a=vcRead(c);return {id:c.id,name:c.name,on:a.on,rev:a.rev,profile:a.on&&vcDemo[a.i]?{...vcDemo[a.i]}:null}}
+function vcFor(ep){
+ if(!ep.voiceDefaults)ep.voiceDefaults=['ep-1','ep-2'].includes(ep.id)&&v31ProjectIndexState().active==='project-aurora'?[{id:'original-c-aurora',name:'Aurora Mariposa',on:true,rev:1,profile:{...vcDemo[0]}}]:[];
+ return ep.voiceDefaults
+}
+function vcLabel(x){return !x?'Unassigned':x.profile?x.profile.label+' · v'+x.rev+' · Locked':x.on?'Voice required':'Choose per episode'}
+function vcAttach(ep){ep.voiceDefaults=v31CharacterState().records.map(vcSnapshot);return ep}
+function vcSummary(ep){const rows=vcFor(ep);return rows.length?'<span class="vcNote">Voice defaults · '+rows.map(x=>v31escape(x.name+' · '+vcLabel(x))).join('<br>')+'</span>':''}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('[data-vc]');if(!b)return;
+ const st=v31CharacterState(),c=st.records.find(x=>x.id===st.active);if(!c)return;
+ if(b.dataset.vc==='next'){window.cwStartNext();return}
+ const a=vcRead(c);
+ if(b.dataset.vc==='toggle')a.on=!a.on;
+ else {const i=+document.querySelector('#vcPick').value;if(!vcDemo[i])return;if(i!==a.i){a.i=i;a.rev++}a.on=true}
+ if(c.id==='original-c-aurora'&&v31ProjectIndexState().active==='project-aurora')try{localStorage.setItem('cw31:aurora:voice',JSON.stringify(a))}catch{}
+ cwAssistGenState().quote=null;render();
+ requestAnimationFrame(()=>{const panel=document.querySelector('#vcProfile');panel?.scrollIntoView({block:'center'});panel?.querySelector('button')?.focus({preventScroll:true})})
+});
+function vcLink(){
+ if(!['#voice-lock','#voice-lock-advanced'].includes(location.hash))return;
+ if(S.persona!=='creator')choosePersona('creator');
+ cwEpGo('list','project-aurora');
+ const v=v31init();v.detail=location.hash.endsWith('advanced');v31CharacterState().active='original-c-aurora';
+ cwEasySwitch('overview','characters');
+ requestAnimationFrame(()=>document.querySelector('#vcProfile')?.scrollIntoView({block:'center'}))
+}
+window.addEventListener('hashchange',vcLink);vcLink()
 </script></body></html>
