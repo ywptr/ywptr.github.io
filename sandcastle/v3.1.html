@@ -438,7 +438,42 @@ return head('Library','Upload, inspect, download and refine artifacts without le
 cwReusePanel(sel)+'<div class="v31-result">'+(sel?.revisionNote?'Revision instruction saved as a candidate (v'+sel.version+'): '+v31escape(sel.revisionNote)+'. No processed image was generated; once a real result exists, it can be compared with the pinned source.':'Revisions are simulated locally. The original asset is never overwritten. Real generation and backend storage are not connected.')+'</div></div></div>';
 }
 function exportPage(){return `${head('Export','Prepare an approved episode for download or publishing.',B(`${I('download')} Export Episode`,'export-confirm','primary'))}<div class="grid g3">${[['Webtoon Panels','PNG / PDF concept','image'],['Short Drama Video','MP4 / 9:16 concept','film'],['Episode Script','TXT / PDF concept','book']].map(x=>card(`<div class="format-ico" style="margin:0 0 15px">${I(x[2])}</div><h3>${x[0]}</h3><p class="muted small">${x[1]}</p>${B('Review Export','export-confirm','sm')}`)).join('')}</div><div class="note" style="margin-top:16px">Exports are presentation-only in this mockup. No downloadable media is generated.</div>`+cwPromoSection(false)}
-function publishPage(){return `${head('Publish & Schedule','Prepare a review link or schedule approved episodic content.',B(`${I('calendar')} Schedule`,'publish-confirm','primary'))}<div class="grid g3">${[['Share Private Link','Invite reviewers to view approved drafts.','link'],['Public Series Page','Share a view-only link for friends or audience.','globe'],['Social Publishing','Distribute approved assets using Sociosight services.','calendar']].map(x=>card(`<div class="format-ico" style="margin:0 0 15px">${I(x[2])}</div><h3>${x[0]}</h3><p class="muted small">${x[1]}</p>${B('Preview Workflow','publish-confirm','sm')}`)).join('')}</div>`+cwPromoSection(false)}
+function cwReleasePreview(){
+ if(S.persona!=='creator')return ''
+ return `<section id="releaseHub" class="card"><div class="row between"><h3>Publish & Distribute</h3>${badge('Roadmap preview')}</div>
+ <p>Choose where your work goes next. This demo uses a fictional release and sends nothing.</p>
+ <div class="rhTabs">${['CastleWorld Watch','Social media','Download','Global distribution','Brand marketplace'].map((s,i)=>'<button type="button" class="btn" data-rh="'+i+'">'+s+'</button>').join('')}</div>
+ <div id="rhBody" aria-live="polite">${cwRoute(0)}</div></section>`
+}
+function cwRoute(n){
+ const scenes=[
+ '<h3>Publish to CastleWorld Watch</h3><p>Submit the approved episode, cover, rating and EN/ID captions for review. Watch controls release and ad eligibility.</p><button class="btn" data-rh-test="Preview only · pending editorial and rights review">Preview submission</button>',
+ '<h3>Publish directly to social media</h3><p>Planned destinations · account authorization and platform review required.</p><label>Destination <select class="input" id="rhNetwork"><option>TikTok</option><option>Instagram Reels</option><option>YouTube Shorts</option></select></label><p><label>Caption<textarea class="input">A clue arrives after closing time. #AryaAndRina</textarea></label></p><label>Schedule in Bali time (WITA) or leave blank for now<input type="datetime-local" class="input" id="rhDate"></label><p><label><input type="checkbox" id="rhSponsor"> Sponsored content</label></p><button class="btn" data-rh-test="Social">Preview post</button>',
+ '<h3>Download for social media</h3><p>Check music rights, watermark and resolution for your plan. Preview a vertical master with separate captions.</p><button class="btn" data-rh-test="Sample package · episode.mp4 + id.srt + en.srt + cover.jpg">Preview export</button>',
+ '<h3>Apply for Global Distribution</h3><p>Sample series · Arya & Rina. Partner rules vary. A submission is reviewed before any release.</p><label>Partner profile<select class="input" id="rhPartner"><option>Drama Drama · AI series example</option><option>Other distributor · manual review</option></select></label><p><label>Completed episodes<input class="input" id="rhCount" type="number" min="0" value="30"></label> <label>Shortest episode in seconds<input type="number" class="input" id="rhSeconds" value="60" min="0"></label></p><p>Review quality, captions, synopsis, music and voice permissions, prior releases, territories and exclusivity.</p><label><input type="checkbox" id="rhRights"> Sample rights file ready for review</label><p><button class="btn" data-rh-test="Global">Check eligibility</button></p>',
+ '<h3>Brand Marketplace</h3><p>Opt in to receive briefs. Keep contact details private.</p><label><input type="checkbox" id="rhOpt"> Open for brand collaboration</label><div class="note"><b>Sample brief · Native story integration</b><p>A receipt reveals a clue in Arya & Rina. One episode, one revision, organic use for 30 days. Paid amplification excluded.</p>Private message from brand · Can we review the scene before release?</div><p><label>Reply draft<textarea class="input" placeholder="Discuss the brief privately"></textarea></label></p><label>Offer in USD<input id="rhPrice" type="number" class="input" min="2" step="0.01" value="100"></label><p>Illustration only · $1 platform fee plus gateway estimate of 3% + $0.30, deducted from creator payout. Disclosure and signed usage rights required.</p><button class="btn" data-rh-test="Brand">Preview offer</button>'
+ ]
+ return '<div class="rhPane">'+scenes[n]+'<p role="status" id="rhResult"></p></div>'
+}
+document.addEventListener('click',e=>{
+ const b=e.target.closest('#releaseHub button');if(!b||S.persona!=='creator')return
+ const el=id=>document.getElementById('rh'+id)
+ if(b.dataset.rh!==undefined){
+  el('Body').innerHTML=cwRoute(+b.dataset.rh)
+  document.querySelectorAll('[data-rh]').forEach(x=>x.setAttribute('aria-pressed',String(x===b)))
+  return
+ }
+ let s=b.dataset.rhTest
+ if(s==='Social')s=el('Network').value+' · '+(el('Date').value?el('Date').value.replace('T',' ')+' WITA':'Now')+(el('Sponsor').checked?' · Paid partnership':'')+' · '+el('Body').querySelector('textarea').value+' · Preview only'
+ if(s==='Global')s=el('Partner').selectedIndex?'Check current partner rules manually.':(!el('Count').checkValidity()||!el('Seconds').checkValidity()||+el('Count').value<30||+el('Seconds').value<60)?'Needs 30 completed AI episodes, each at least 60 seconds.':!el('Rights').checked?'Blocked · rights evidence missing.':'Ready for human review · confirm the agreement before submitting. No acceptance guaranteed.'
+ if(s==='Brand'){
+  const gross=Math.round(+el('Price').value*100),fee=Math.round(gross*.03)+30
+  s=!el('Opt').checked?'Opt in first.':!gross||!el('Price').checkValidity()?'Check the amount.':'Gateway $'+(fee/100).toFixed(2)+' · creator receives $'+((gross-fee-100)/100).toFixed(2)+' before taxes. Next steps · contract, payment confirmation, review, release and payout.'
+ }
+ el('Result').textContent=s
+})
+document.addEventListener('input',e=>{if(e.target.closest('#releaseHub'))document.getElementById('rhResult').textContent=''})
+function publishPage(){return `${head('Publish & Schedule','Prepare a review link or schedule approved episodic content.',B(`${I('calendar')} Schedule`,'publish-confirm','primary'))}${cwReleasePreview()}<div class="grid g3">${[['Share Private Link','Invite reviewers to view approved drafts.','link'],['Public Series Page','Share a view-only link for friends or audience.','globe'],['Social Publishing','Distribute approved assets using Sociosight services.','calendar']].map(x=>card(`<div class="format-ico" style="margin:0 0 15px">${I(x[2])}</div><h3>${x[0]}</h3><p class="muted small">${x[1]}</p>${B('Preview Workflow','publish-confirm','sm')}`)).join('')}</div>`+cwPromoSection(false)}
 /* CW Studio v3.1 · Artwork & Promotion. Local illustration only; no provider, export or Watch endpoints. */
 const CW_PROMO_ROLES={poster:'Series poster',thumbnail:'Episode thumbnail',featured:'Featured image',trailer:'Trailer / teaser'};
 const cwPromoEsc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -2343,6 +2378,7 @@ document.addEventListener('click',e=>{
 }
 </style><script>
 function cwReportLink(){
+ if(location.hash==='#publish-distribute'){choosePersona('creator');navigate('Publish & Schedule');document.querySelector('[data-rh="0"]')?.click();return}
  const segment=new URLSearchParams(location.search).get('view')==='b2c-users'&&!location.hash?0:['#b2c-users','#business-agency','#white-label-saas'].indexOf(location.hash)
  if(segment>=0){choosePersona('super');navigate(cwSegments[segment]);return}
  const dest={'#usage-finance':'Cost Overview','#ai-usage':'AI Usage & Costs','#server-costs':'Infrastructure Costs','#vouchers':'Plans & Vouchers'}[location.hash]
@@ -2353,4 +2389,4 @@ function cwReportLink(){
 }
 window.addEventListener('hashchange',cwReportLink)
 cwReportLink()
-</script></body></html>
+</script><style>#releaseHub{margin:12px 0 18px;scroll-margin-top:85px}.rhTabs{display:flex;flex-wrap:wrap;gap:7px}.rhTabs button[aria-pressed=true]{background:#7222ca;color:white}.rhPane{margin-top:16px;border-radius:12px;background:#f7f2ff;padding:16px;line-height:1.6;overflow-wrap:anywhere}.rhPane .input{display:block;margin-top:5px;max-width:100%}#rhResult{font-weight:700;color:#56208c}@media(max-width:620px){.rhTabs button{flex:1 1 120px}.rhPane{padding:12px}}</style></body></html>
