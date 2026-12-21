@@ -290,6 +290,9 @@ textarea.v31-character-field{min-height:100px;resize:vertical}
 <div id="root"></div>
 <style>
 .apOpen{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;border:1px solid #dccaf7;background:#f7f3ff;color:#562395;border-radius:11px;padding:10px 12px;font:600 12px/1.4 system-ui;cursor:pointer;text-align:left;min-width:0;max-width:100%}
+.cw-create-modebar > .apOpen{margin-inline-start:auto}
+@media(min-width:801px){.cw-create-modebar > .apOpen{margin-inline-end:-13px}}
+@media(max-width:600px){.cw-create-modebar > .apOpen{width:100%}}
 .apOpen:hover{background:#efe5ff}.v31-assistant-header .apOpen{margin-top:7px;width:100%}.apOpen span{font-size:12px}.apOpen strong{font-size:12px}
 #apDialog{width:min(500px,94vw);max-height:88dvh;padding:0;border:0;border-radius:20px;box-shadow:0 24px 80px #25133e44;color:#271a3a;background:white;margin:auto;overflow:auto;font:14px/1.45 system-ui}
 #apDialog::backdrop{background:#1b102868;backdrop-filter:blur(3px)}
