@@ -563,7 +563,7 @@ return head('Library','Upload, inspect, download and refine artifacts without le
 '<label class="v31-label">Artifact name</label><input type="text" data-v31-asset-name value="'+v31escape(sel?.name||'')+'"><label class="v31-label">Prompt to modify this artifact</label><textarea data-v31-asset-prompt placeholder="Change the lighting, preserve the character identity...">'+v31escape(prompt)+'</textarea><div class="v31-asset-actions"><button data-action="v31-asset-revise">Propose revision</button>'+download+'<button data-action="v31-asset-use">Use as reference</button></div>'+
 cwReusePanel(sel)+'<div class="v31-result">'+(sel?.revisionNote?'Revision instruction saved as a candidate (v'+sel.version+'): '+v31escape(sel.revisionNote)+'. No processed image was generated; once a real result exists, it can be compared with the pinned source.':'Revisions are simulated locally. The original asset is never overwritten. Real generation and backend storage are not connected.')+'</div></div></div>';
 }
-function exportPage(){return `${head('Export','Prepare an approved episode for download or publishing.',B(`${I('download')} Export Episode`,'export-confirm','primary'))}<div class="grid g3">${[['Webtoon Panels','PNG / PDF concept','image'],['Short Drama Video','MP4 / 9:16 concept','film'],['Episode Script','TXT / PDF concept','book']].map(x=>card(`<div class="format-ico" style="margin:0 0 15px">${I(x[2])}</div><h3>${x[0]}</h3><p class="muted small">${x[1]}</p>${B('Review Export','export-confirm','sm')}`)).join('')}</div><div class="note" style="margin-top:16px">Exports are presentation-only in this mockup. No downloadable media is generated.</div>`+cwPromoSection(false)}
+function exportPage(){return `<button type="button" class="btn" data-cc-open>CC · Subtitles &amp; export</button>${head('Export','Prepare an approved episode for download or publishing.',B(`${I('download')} Export Episode`,'export-confirm','primary'))}<div class="grid g3">${[['Webtoon Panels','PNG / PDF concept','image'],['Short Drama Video','MP4 / 9:16 concept','film'],['Episode Script','TXT / PDF concept','book']].map(x=>card(`<div class="format-ico" style="margin:0 0 15px">${I(x[2])}</div><h3>${x[0]}</h3><p class="muted small">${x[1]}</p>${B('Review Export','export-confirm','sm')}`)).join('')}</div><div class="note" style="margin-top:16px">Exports are presentation-only in this mockup. No downloadable media is generated.</div>`+cwPromoSection(false)}
 function cwReleasePreview(){
  if(S.persona!=='creator')return ''
  return `<section id="releaseHub" class="card"><div class="row between"><h3>Publish & Distribute</h3>${badge('Roadmap preview')}</div>
@@ -575,7 +575,7 @@ function cwRoute(n){
  const scenes=[
  '<h3>Publish to CastleWorld Watch</h3><p>Submit the approved episode, cover, rating and EN/ID captions for review. Watch controls release and ad eligibility.</p><button class="btn" data-rh-test="Preview only · pending editorial and rights review">Preview submission</button>',
  '<h3>Publish directly to social media</h3><p>Planned destinations · account authorization and platform review required.</p><label>Destination <select class="input" id="rhNetwork"><option>TikTok</option><option>Instagram Reels</option><option>YouTube Shorts</option></select></label><p><label>Caption<textarea class="input">A clue arrives after closing time. #AryaAndRina</textarea></label></p><label>Schedule in Bali time (WITA) or leave blank for now<input type="datetime-local" class="input" id="rhDate"></label><p><label><input type="checkbox" id="rhSponsor"> Sponsored content</label></p><button class="btn" data-rh-test="Social">Preview post</button>',
- '<h3>Download for social media</h3><p>Check music rights, watermark and resolution for your plan. Preview a vertical master with separate captions.</p><button class="btn" data-rh-test="Sample package · episode.mp4 + id.srt + en.srt + cover.jpg">Preview export</button>',
+ '<h3>Download for social media</h3><button type="button" class="btn" data-cc-open>CC · Subtitles &amp; export</button><p>Check music rights, watermark and resolution for your plan. Preview a vertical master with separate captions.</p><button class="btn" data-rh-test="Sample package · episode.mp4 + id.srt + en.srt + cover.jpg">Preview export</button>',
  '<h3>Apply for Global Distribution</h3><p>Sample series · Arya & Rina. Partner rules vary. A submission is reviewed before any release.</p><label>Partner profile<select class="input" id="rhPartner"><option>Drama Drama · AI series example</option><option>Other distributor · manual review</option></select></label><p><label>Completed episodes<input class="input" id="rhCount" type="number" min="0" value="30"></label> <label>Shortest episode in seconds<input type="number" class="input" id="rhSeconds" value="60" min="0"></label></p><p>Review quality, captions, synopsis, music and voice permissions, prior releases, territories and exclusivity.</p><label><input type="checkbox" id="rhRights"> Sample rights file ready for review</label><p><button class="btn" data-rh-test="Global">Check eligibility</button></p>',
  '<h3>Brand Marketplace</h3><p>Opt in to receive briefs. Keep contact details private.</p><label><input type="checkbox" id="rhOpt"> Open for brand collaboration</label><div class="note"><b>Sample brief · Native story integration</b><p>A receipt reveals a clue in Arya & Rina. One episode, one revision, organic use for 30 days. Paid amplification excluded.</p>Private message from brand · Can we review the scene before release?</div><p><label>Reply draft<textarea class="input" placeholder="Discuss the brief privately"></textarea></label></p><label>Offer in USD<input id="rhPrice" type="number" class="input" min="2" step="0.01" value="100"></label><p>Illustration only · $1 platform fee plus gateway estimate of 3% + $0.30, deducted from creator payout. Disclosure and signed usage rights required.</p><button class="btn" data-rh-test="Brand">Preview offer</button>',
  "<h3>CastleWorld Sponsored Originals</h3><p>Pitch a new series before production. Selected projects may receive bounded CastleWorld credits or a production budget. No funding is promised.</p><div class=\"note\"><b>Independent creator: 70% creator / 30% CastleWorld.</b><p>Creator funds production and retains IP; voluntary scoped distribution license.</p><b>Sponsored Originals: 50% creator / 50% CastleWorld.</b><p>Creator retains IP; agreed limited, potentially exclusive distribution license. CastleWorld-owned commissions require a separate IP assignment agreement. External distribution royalties use actual CastleWorld receipts.</p></div><label>Series title<input class=\"input\" id=\"rhPitchTitle\" maxlength=\"120\" required placeholder=\"New micro-drama series\"></label><p><label>Series pitch / intended audience<textarea class=\"input\" id=\"rhPitchSummary\" maxlength=\"1200\" required placeholder=\"Premise, genre, audience and sample work\"></textarea></label></p><label>Estimated production budget (USD)<input class=\"input\" id=\"rhPitchBudget\" type=\"number\" min=\"1\" max=\"1000000\" step=\"0.01\" required placeholder=\"Estimate, not an authorization\"></label><p><label><input type=\"checkbox\" id=\"rhPitchRights\"> I have rights evidence to present for review</label></p><button class=\"btn\" data-rh-test=\"Sponsored\">Preview application</button><p class=\"muted\">Draft → Editorial review → Budget & rights review → Agreement → Funded milestones → Release review → Revenue statement. Mockup only; no application transmitted.</p>"
@@ -1319,7 +1319,7 @@ function cwEasyProduction(v){
 }
 function cwEasyPublish(v){
  const count=(v.mediaOutputs||[]).length;
- return '<h2>Publish</h2><div class="cw-easy-context"><strong>'+(count?'Review production output':'No finalized master yet')+'</strong><small>Finish production and review your media before publishing. Publishing is a separate action.</small></div><div class="cw-easy-actions">'+cwEasyButton('production','Review production')+'<button class="btn primary" data-action="navigate" data-value="Publish &amp; Schedule">Open Publish &amp; Schedule →</button></div>'+(['drama','webtoon'].includes(v.mode)?'<details class="cw-easy-optional"><summary>Artwork & promotion</summary><button class="btn" data-action="v31-promo-open">Thumbnail, featured image & trailer →</button></details>':'');
+ return '<h2>Publish</h2>'+(v.mode==='webtoon'?'':'<button type="button" class="btn" data-cc-open>CC · Subtitles &amp; export</button>')+'<div class="cw-easy-context"><strong>'+(count?'Review production output':'No finalized master yet')+'</strong><small>Finish production and review your media before publishing. Publishing is a separate action.</small></div><div class="cw-easy-actions">'+cwEasyButton('production','Review production')+'<button class="btn primary" data-action="navigate" data-value="Publish &amp; Schedule">Open Publish &amp; Schedule →</button></div>'+(['drama','webtoon'].includes(v.mode)?'<details class="cw-easy-optional"><summary>Artwork & promotion</summary><button class="btn" data-action="v31-promo-open">Thumbnail, featured image & trailer →</button></details>':'');
 }
 function cwEasyWorkspace(v,scoped){
  const p=v31ProjectIndexState().projects.find(x=>x.id===v31ProjectIndexState().active),tab=cwEasyTab(v),meta=v31StoryState(),routes=[['overview','Overview'],['episodes','Episodes'],['production','Production'],['soundtrack','Soundtrack'],['publish','Publish']];
@@ -1368,7 +1368,7 @@ stageContent='<div class="v31-eyebrow">'+v31escape(space.type)+'</div><h2 style=
 (result?'<div class="v31-result"><div class="v31-eyebrow">Current provisional working baseline</div><strong>'+v31escape(result.title)+'</strong><p class="small">'+v31escape(result.body)+'</p><span class="v31-kpi">Candidate v'+result.version+' · not approved canon</span></div>':'<div class="v31-dash" style="margin-top:12px"><strong class="small">Ready to propose</strong><p class="v31-muted">Proposals become editable working baselines without automatically becoming approved canon.</p></div>')+detail;
 }
 if(['splitter','balloons'].includes(v.panel)){rightTitle=v.panel==='splitter'?'Image Splitter':'Balloon Editor';rightBody='Foundry plugin stages for Webtoon outputs.';stageContent=v31FoundryWebtoon(v)+detail;}
-if(['assembly','publishing','external'].includes(v.panel)){const titles={assembly:'Media Assembly',publishing:'Publishing',external:'External Publishing'};rightTitle=titles[v.panel];rightBody='Dependent downstream workflow, never a new canonical creative space.';stageContent=v31DerivedPanel(v)+(v.panel==='publishing'&&['drama','webtoon'].includes(v.mode)?cwPromoSection(true):'')+detail;}
+if(['assembly','publishing','external'].includes(v.panel)){const titles={assembly:'Media Assembly',publishing:'Publishing',external:'External Publishing'};rightTitle=titles[v.panel];rightBody='Dependent downstream workflow, never a new canonical creative space.';stageContent=(v.panel==='publishing'&&v.mode!=='webtoon'?'<button type="button" class="btn" data-cc-open>CC · Subtitles &amp; export</button>':'')+v31DerivedPanel(v)+(v.panel==='publishing'&&['drama','webtoon'].includes(v.mode)?cwPromoSection(true):'')+detail;}
 if(v.panel==='space'&&v.space==='characters'){const s=v31EntityState('characters'),ch=s.records.find(x=>x.id===s.active);if(ch)stageContent+=v31EntityComparePreview('Character appearance / outfit',ch.cover||'romance');}
 if(v.panel==='space'&&v.space==='world'){const s=v31EntityState('places'),p=s.records.find(x=>x.id===s.active);if(p)stageContent+=v31EntityComparePreview('Place / interior',p.cover||'mystery');}
 if(v.panel==='space'&&v.space==='vehicles')stageContent+=v31EntityComparePreview('Object / vehicle appearance','realm');
@@ -2746,4 +2746,93 @@ function vcLink(){
  requestAnimationFrame(()=>document.querySelector('#vcProfile')?.scrollIntoView({block:'center'}))
 }
 window.addEventListener('hashchange',vcLink);vcLink()
+</script><style>
+#ccStudio{color:var(--ink);border:0;border-radius:21px;width:min(760px,96vw);max-height:92dvh;padding:0;background:var(--wash);box-shadow:0 24px 90px #23133742;overscroll-behavior:contain}
+#ccStudio::backdrop{background:#20133899}
+#ccStudio header,#ccStudio footer,.ccLine{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+#ccStudio header,#ccStudio footer{padding:14px 20px;background:white}
+#ccStudio section{background:white;padding:16px;border:1px solid var(--stroke);border-radius:15px;margin:12px}
+#ccStudio h2,#ccStudio h3{margin:0 0 5px}
+#ccStudio small,.ccHint{color:var(--body);font-size:12px}
+#ccStudio label{display:inline-flex;gap:6px;align-items:center;min-height:38px;cursor:pointer}
+#ccStudio input{accent-color:var(--purple);width:17px;height:17px}
+#ccStudio select,#ccStudio textarea{background:white;color:inherit;border:1px solid #d9c9ee;border-radius:9px;padding:9px;font:inherit;max-width:100%}
+#ccStudio textarea{display:block;width:100%;resize:vertical}
+#ccStudio button:disabled{opacity:.45;cursor:default}
+.ccGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:4px}
+.ccTrack{display:grid;grid-template-columns:minmax(0,1fr) repeat(3,15%);align-items:center;border-bottom:1px solid var(--stroke);padding:5px 0}
+.ccTrack>*:not(:first-child){justify-self:center}
+.ccTrack button{background:none;border:0;font:inherit;color:var(--purple);text-decoration:underline;text-align:left;cursor:pointer;padding:6px 0}
+#ccPreview{background:linear-gradient(125deg,#32244e,#52316d);color:white;padding:15px;border-radius:12px;margin:10px 0;text-align:center;font-size:16px}
+#ccFiles{overflow-wrap:anywhere;padding:10px;background:var(--wash);border-radius:9px}
+@media(max-width:500px){#ccStudio section{padding:11px;margin:8px}#ccStudio header,#ccStudio footer{padding:12px}.ccGrid{grid-template-columns:1fr 1fr}}
+</style>
+<dialog id="ccStudio" aria-labelledby="ccTitle">
+<header><div><small>FINISH & EDIT　/　SAMPLE EPISODE</small><h2 id="ccTitle">Multilingual subtitles</h2>Naomi & Ethan · EP02 · Indonesian audio</div><button class="btn" id="ccClose" aria-label="Close subtitles">✕</button></header>
+<section><h3>1　Choose languages</h3><div class="ccGrid" id="ccLang"></div><div class="ccLine"><small id="ccQuote"></small><button id="ccGenerate" class="btn primary">Generate sample</button></div></section>
+<div id="ccReview" hidden>
+<section><div class="ccLine"><h3>2　Review dialogue</h3><select id="ccCurrent" aria-label="Preview language"></select></div>
+<small>00:06.000 → 00:09.000　·　Kalau aku gagal lagi gimana?</small>
+<div id="ccPreview" aria-live="polite"></div><textarea aria-label="Edit sample subtitle" id="ccText" rows="2"></textarea></section>
+<section><h3>3　Export & publish</h3><p class="ccHint">Choose downloads and Watch languages separately. Select a language name to edit its line.</p>
+<div class="ccTrack"><b>Language</b><b>SRT</b><b>VTT</b><b>Watch</b></div><div id="ccRows"></div>
+<div class="ccLine" style="margin:12px 0"><b>Watch · starts with</b><select id="ccDefault" aria-label="Default Watch subtitle"></select></div>
+<label><input type="checkbox" id="ccClean" checked>Clean MP4</label>
+<div class="ccLine"><label><input type="checkbox" id="ccBurn">Burn-in copy</label><select id="ccBurnLang" aria-label="Burn-in language"></select></div>
+<p id="ccFiles" aria-live="polite"></p><button class="btn primary" id="ccDownload">Download sample captions</button>
+</section></div>
+<footer><small>Interactive demo · One editable cue per language. No charges, video rendering or publishing.</small></footer>
+</dialog>
+<script>
+(()=>{
+const $=id=>document.getElementById('cc'+id),d=$('Studio');
+const data={id:['Indonesian','Kalau aku gagal lagi gimana?'],en:['English','What if I fail again?'],ko:['Korean','또 실패하면 어떡하지?'],'zh-Hans':['Chinese (Simplified)','如果我又失败了怎么办？'],ja:['Japanese','また失敗したらどうしよう？'],es:['Spanish','¿Y si vuelvo a fallar?'],ar:['Arabic','ماذا لو فشلت مجددًا؟'],fr:['French','Et si j’échoue encore ?']};
+let ids=[],files=[];
+const selected=()=>Array.from($('Lang').querySelectorAll(':checked'),x=>x.value);
+$('Lang').innerHTML=Object.keys(data).map((k,i)=>'<label><input type="checkbox" value="'+k+'" '+(i<4?'checked':'')+'>'+data[k][0]+'</label>').join('');
+function quote(){let n=selected().filter(k=>!ids.includes(k)).length;$('Quote').textContent=n+' new tracks · 0 credits in demo';$('Generate').disabled=!n}
+$('Lang').onchange=quote;quote();
+function options(el,keys,extra=''){let old=el.value;el.innerHTML=extra+keys.map(k=>'<option value="'+k+'">'+data[k][0]+'</option>').join('');if(Array.from(el.options).some(o=>o.value===old))el.value=old}
+function preview(){let k=$('Current').value;$('Text').value=$('Preview').textContent=data[k][1];$('Text').dir=$('Preview').dir='auto'}
+$('Current').onchange=preview;
+$('Text').oninput=()=>{data[$('Current').value][1]=$('Preview').textContent=$('Text').value;refresh()};
+function refresh(){
+let watch=ids.filter(k=>$(k+'Watch').checked);
+options($('Default'),watch,'<option value="off">Off</option>'+(watch.length?'<option value="auto">Auto · viewer language</option>':''));
+$('BurnLang').disabled=!$('Burn').checked;
+files=[];let names=[];
+if($('Clean').checked)names.push('EP02.mp4');
+if($('Burn').checked)names.push('EP02.'+$('BurnLang').value+'.mp4');
+for(let k of ids)for(let ext of ['SRT','VTT'])if($(k+ext).checked){
+let name='EP02.'+k+'.'+ext.toLowerCase();names.push(name);files.push([name,(ext==='SRT'?'1\n00:00:06,000 --> 00:00:09,000':'WEBVTT\n\n00:00:06.000 --> 00:00:09.000')+'\n'+data[k][1].trim()+'\n\n',k])}
+let invalid=ids.some(k=>!data[k][1].trim());
+$('Files').textContent=invalid?'Fill in empty subtitles before download.':(names.join(' · ')||'No downloads selected')+' | Watch: '+(watch.join(', ')||'Off');
+$('Download').disabled=invalid||!files.length;
+}
+$('Generate').onclick=()=>{
+for(let k of selected())if(!ids.includes(k)){
+ids.push(k);$('Lang').querySelector('[value="'+k+'"]').disabled=true;
+let row=document.createElement('div');row.className='ccTrack';row.innerHTML='<button>'+data[k][0]+'</button>'+['SRT','VTT','Watch'].map(f=>'<label><input aria-label="'+data[k][0]+' '+f+'" type="checkbox" id="cc'+k+f+'" '+(f==='Watch'||(f==='SRT'&&['id','en'].includes(k))?'checked':'')+'></label>').join('');
+row.firstChild.onclick=()=>{$('Current').value=k;preview();$('Text').focus()};$('Rows').append(row)}
+let first=$('Review').hidden;$('Review').hidden=false;options($('Current'),ids);options($('BurnLang'),ids);quote();preview();refresh();if(first)$('Default').value='auto';$('Current').focus()
+};
+$('Review').addEventListener('change',refresh);
+$('Close').onclick=()=>d.close();
+document.addEventListener('click',e=>{if(e.target.closest('[data-cc-open]'))d.showModal()});
+function link(){if(!['#subtitles','#subtitles-advanced'].includes(location.hash))return;if(S.persona!=='creator')choosePersona('creator');cwEpGo('list','project-aurora');v31init().detail=location.hash.endsWith('advanced');cwEasySwitch('publish');if(!d.open)d.showModal()}
+window.addEventListener('hashchange',link);link();
+
+$('Download').onclick=()=>{
+const enc=new TextEncoder(),u=n=>[n&255,n>>>8&255],w=n=>[...u(n),...u(n>>>16)];
+let body=[],dir=[],offset=0;
+for(let [name,txt] of files){
+let b=enc.encode(txt),n=enc.encode(name),crc=-1;
+for(let x of b){crc^=x;for(let i=0;i<8;i++)crc=(crc>>>1)^((crc&1)?0xedb88320:0)}
+let common=[...u(20),...u(0),...u(0),...u(0),...u(33),...w(~crc),...w(b.length),...w(b.length),...u(n.length),0,0];
+let head=new Uint8Array([80,75,3,4,...common,...n]);body.push(head,b);
+dir.push(80,75,1,2,20,0,...common,...Array(10).fill(0),...w(offset),...n);offset+=head.length+b.length}
+let end=[80,75,5,6,0,0,0,0,...u(files.length),...u(files.length),...w(dir.length),...w(offset),0,0];
+let a=document.createElement('a');a.href=URL.createObjectURL(files.length===1?new Blob([files[0][1]]):new Blob([...body,new Uint8Array([...dir,...end])],{type:'application/zip'}));a.download=files.length===1?files[0][0]:'EP02-captions.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
+}
+})();
 </script></body></html>
