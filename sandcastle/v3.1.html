@@ -298,7 +298,68 @@ textarea.v31-character-field{min-height:100px;resize:vertical}
 #apDialog::backdrop{background:#1b102868;backdrop-filter:blur(3px)}
 #apDialog form{padding:20px;display:grid;gap:10px}#apDialog h2{font-size:20px;margin:0;line-height:1.2}#apDialog small{display:block;font-size:12px;color:#675b78}#apDialog label{font-size:13px;font-weight:600;min-width:0}#apDialog .apOption{display:flex;gap:10px;align-items:center;cursor:pointer;padding:11px;border:1px solid #e2dcea;border-radius:12px}#apDialog .apOption:has(:checked){background:#f7f1ff;border-color:#8137c9}#apDialog .apOption small{font-weight:400;margin-top:2px}#apDialog .apOption b{margin-left:auto;white-space:nowrap;color:#5a2499}#apDialog input{accent-color:#7432bc}#apDialog :is(input[type=number],select){display:block;width:100%;min-width:0;margin-top:4px;padding:8px;border-radius:8px;border:1px solid #d9cfe6;background:white;color:#291c3c;font-size:16px}#apDialog .apGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}#apDialog footer{display:flex;gap:8px;justify-content:end;position:sticky;bottom:0;background:white;padding:10px 0}#apDialog output{background:#f5f2fa;border-radius:10px;padding:10px;font-size:13px}#apDialog [hidden]{display:none}
 </style>
+<style>
+.crAlert{width:100%;display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 10px;margin-top:6px;border:1px solid #f2d395;color:#804610;background:#fff8e8;border-radius:10px;font:600 12px/1.35 system-ui;text-align:left;cursor:pointer;white-space:normal}
+.crAlert.done{background:#edf9f3;color:#125d46;border-color:#b7e4d0}
+#crFlow{width:min(480px,94vw);max-height:90dvh;overflow:auto;padding:0;border:none;border-radius:20px;margin:auto;background:white;color:#2b213e;font:14px/1.48 system-ui;box-shadow:0 24px 70px #20143545}
+#crFlow::backdrop{background:#20143580;backdrop-filter:blur(3px)}
+#crFlow section{padding:18px 20px}
+#crFlow header,#crFlow .crLine,#crFlow footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#crFlow header{font-size:12px;color:#695a7c}
+#crFlow h2{font:750 22px/1.2 system-ui;margin:16px 0 6px}
+#crFlow p{margin:6px 0 12px}
+#crFlow button{font:600 13px system-ui;cursor:pointer;border-radius:9px;padding:10px;border:1px solid #dfd6ec;background:white;color:#57218e;white-space:normal}
+#crFlow button[aria-pressed=true],#crFlow .crMain{background:#732eb6;color:white;border-color:#732eb6}
+#crFlow .crBox{background:#fff7e5;color:#774109;border-radius:13px;padding:13px;margin:14px 0}
+#crFlow .crOk{background:#ecf9f3;color:#11553c}
+#crFlow .crBar{display:flex;border-radius:5px;background:#e6e0d6;height:8px;margin:10px 0;overflow:hidden}
+#crFlow small{display:block;font:12px/1.5 system-ui}
+#crFlow .crLine{padding:6px 0;border-bottom:1px solid #eee9f4;font-size:13px}
+#crFlow .crCard{display:block;width:100%;text-align:left;margin:8px 0;padding:12px;background:#f8f5ff}
+#crFlow .crCard small{color:#514661;margin-top:4px}
+#crFlow footer{margin-top:14px}
+</style>
 <script>
+function crStatus(){
+ try{return ['reuse','raise'].includes(sessionStorage.cwEp02Demo)?sessionStorage.cwEp02Demo:''}catch{return window.crMemory||''}
+}
+function crBanner(){
+ return '<button class="crAlert '+(crStatus()?'done':'')+'" type="button" data-cr-open>'+ (crStatus()?'Demo · EP02 complete':'Demo · Budget low · 60 cr left')+'<span>'+(crStatus()?'Receipt':'Resume')+' ›</span></button>'
+}
+function crOpen(adv){
+ if(document.getElementById('crFlow'))return;
+ const d=document.createElement('dialog');d.id='crFlow';d.setAttribute('aria-labelledby','crHeading');document.body.append(d);
+ let pick='';
+ function draw(){
+ const done=crStatus(),raise=(done||pick)==='raise',cap=(done||pick)&&raise?850:800,used=done?(raise?830:784):700,held=done?0:40,left=cap-used-held;
+ const line=(a,b)=>'<div class="crLine"><span>'+a+'</span><b>'+b+'</b></div>';
+ const button=(id,label,cls='')=>'<button type="button" data-choice="'+id+'" class="'+cls+'">'+label+'</button>';
+ d.innerHTML='<section><header><strong>EP02 · Budget demo</strong><div>'+['Easy','Advanced'].map((m,i)=>'<button data-choice="'+m+'" aria-pressed="'+(adv===!!i)+'">'+m+'</button>').join('')+'</div></header>'+
+ '<h2 id="crHeading" tabindex="-1">'+(done?'Episode complete':pick?'Review before resuming':'Budget nearly used')+'</h2>'+
+ '<p>'+(done?'Only the ending was generated. Your first two sequences were reused.':'2 of 3 sequences saved. The ending needs 90 credits. '+(pick?'':'Paid work is paused. You’re 30 credits short.'))+'</p>'+
+ '<div class="crBox '+(done||pick?'crOk':'')+'"><div class="crLine"><b>'+left+' cr available</b><span>'+cap+' cr '+(pick&&raise?'proposed ':'')+'limit</span></div><div class="crBar"><i style="background:#7032ab;width:'+used*100/cap+'%"></i><i style="background:#df951e;width:'+held*100/cap+'%"></i></div><small>'+used+' used · '+held+' reserved'+(held?' for audio':'')+'</small></div>'+
+ '<b>Saved checkpoint · Restaurant</b>'+line('01 Arrival · 02 Conversation','Saved ✓')+line('03 Ending',done?'Saved ✓':'Resume here')+
+ (adv?line('Reference images','6 of 6 saved')+line('Audio',done?'Settled · 40 cr':'Reserved · 40 cr')+line('Ending · 720p locked',done||pick?(raise?'90':'44')+' cr':'90 cr planned')+line('Paid retries','0 allowed')+'<small>Keep the dialogue and continuous camera movement. No previous job will be resubmitted.</small>':'')+
+ (done?'<p>Final cost · <b>'+used+' cr</b> of '+cap+' cr. '+left+' credits unused.</p>':pick?'<p>'+(raise?'Raise this episode’s limit from 800 to 850 cr. Keep the original ending.':'Reuse the approved restaurant setting. Keep the full ending and original resolution.')+'</p>'+line('Ending estimate',raise?'90 cr':'44 cr')+line('Estimated total incl. audio',raise?'830 / 850 cr':'784 / 800 cr')+line('Expected unused',raise?'20 cr':'16 cr'):
+ '<p>Choose how to finish the ending.</p>'+button('reuse','Reuse saved assets · 44 cr ›<small>Recommended · Keep the 800 cr limit and skip rebuilding the restaurant.</small>','crCard')+button('raise','Review a higher limit · 90 cr ›<small>Keep the original plan. Increase the episode limit by 50 cr.</small>','crCard'))+
+ '<small>Illustrative episode only · No charges or changes to project settings.</small><footer>'+ (done?button('reset','Replay demo')+button('close','Done','crMain'):pick?button('back','Back')+button('confirm',raise?'Approve 850 cr & resume':'Resume from checkpoint','crMain'):button('close','Save & exit'))+'</footer></section>';
+ d.scrollTop=0;d.querySelector('h2').focus({preventScroll:true})
+ }
+ d.onclick=e=>{
+ const id=e.target.closest('button')?.dataset.choice;if(!id)return;
+ if(id==='close'){d.close();return}
+ if(id==='Easy'||id==='Advanced')adv=id==='Advanced';
+ else if(id==='reset'||id==='confirm'){
+ if(id==='confirm'&&(!pick||crStatus()))return;
+ window.crMemory=id==='reset'?'':pick;try{sessionStorage.cwEp02Demo=window.crMemory}catch{}
+ pick='';document.querySelectorAll('[data-cr-open]').forEach(b=>b.outerHTML=crBanner())
+ }else pick=id==='back'?'':id;
+ draw()
+ };
+ d.onclose=()=>d.remove();draw();d.showModal()
+}
+document.addEventListener('click',e=>{if(e.target.closest('[data-cr-open]'))crOpen(e.target.closest('#apDialog')?e.target.closest('#apDialog').dataset.mode==='advanced':!!v31init().detail)})
+
 const apOptions=[['Economy',500,'Reuse approved assets first.'],['Smart Optimized',800,'Recommended · balance motion, detail and cost.'],['Cinematic',1500,'Prioritize facial detail and key performances.'],['Premium Cinematic',3000,'Allow more takes and selective refinement.'],['Custom Budget',0,'Set a maximum for this episode.']];
 function apGet(setup){
  const scope=setup?.kind==='series'?{}:cwProdScope(),v=v31init();
@@ -306,9 +367,9 @@ function apGet(setup){
 }
 function apBtn(b){return '<button type="button" class="apOpen" data-ap-open aria-haspopup="dialog"><strong>Adaptive Production Budget</strong><span>'+apOptions[b.i][0]+' · '+b.max.toLocaleString('en-US')+' cr/ep  ›</span></button>'}
 function apEdit(b,adv,save){
- const dialog=document.createElement('dialog');dialog.id='apDialog';dialog.setAttribute('aria-labelledby','apTitle');
+ const dialog=document.createElement('dialog');dialog.id='apDialog';dialog.dataset.mode=adv?'advanced':'easy';dialog.setAttribute('aria-labelledby','apTitle');
  const sel=(name,label,opts)=>'<label>'+label+'<select name="'+name+'">'+opts.map(x=>'<option '+(x==b[name]?'selected':'')+'>'+x+'</option>').join('')+'</select></label>';
- dialog.innerHTML='<form><h2 id="apTitle">Adaptive Production Budget</h2><small>'+ (adv?'Advanced':'Easy')+' · Demo credits per episode · 60s example. Pay only for actual use within the approved limit.</small>'+
+ dialog.innerHTML='<form><h2 id="apTitle">Adaptive Production Budget</h2><small>'+ (adv?'Advanced':'Easy')+' · Demo credits per episode · 60s example. Pay only for actual use within the approved limit.</small>'+crBanner()+
  apOptions.map(([title,max,hint],i)=>'<label class="apOption"><input type="radio" name="tier" value="'+i+'" '+(b.i===i?'checked':'')+'><span>'+title+'<small>'+hint+'</small></span><b>'+(max?max.toLocaleString('en-US')+' cr':'Edit')+'</b></label>').join('')+
  '<label id="apLimit">Episode limit in credits<input type="number" name="amount" min="1" max="999999" required value="'+b.max+'"></label>'+
  (adv?'<div class="apGrid">'+sel('min','Minimum resolution',['Auto','480p','720p','1080p'])+sel('camera','Camera freedom',['AI directed','Guided','Precise'])+sel('retry','Max retries',[0,1,2,3])+sel('takes','Takes per key scene',[1,2,3])+sel('focus','Scene allocation',['Auto','Opening','Key scene','Ending'])+'<label>Scene limit (cr)<input type="number" name="scene" min="0" value="'+b.scene+'"></label></div><label><input type="checkbox" name="reuse" '+(b.reuse?'checked':'')+'> Prioritize approved Library assets</label><small>Demo split · opening 25%, key scene 50%, ending 25%. Scene limits count toward the episode total. Choose models in Advanced settings.</small>':'<small>AI keeps connected performances together and plans around your limit. Saved Advanced constraints still apply.</small>')+
@@ -317,7 +378,7 @@ function apEdit(b,adv,save){
  function sync(){const i=+el.tier.value;el.amount.disabled=i!==4;el.amount.parentElement.hidden=i!==4;const max=i===4?+el.amount.value:apOptions[i][1];
  if(adv){el.scene.disabled=el.namedItem("focus").value==='Auto';el.scene.min=el.scene.disabled?0:1;el.scene.max=max}
  form.querySelector('output').textContent='Maximum · '+max.toLocaleString('en-US')+' credits per episode. Review the estimate before generating.';return {...b,i,max,...(adv?{min:el.min.value,camera:el.camera.value,retry:+el.retry.value,takes:+el.takes.value,focus:el.namedItem("focus").value,scene:el.scene.disabled?0:+el.scene.value,reuse:el.reuse.checked}:{})}}
- form.oninput=sync;form.onchange=sync;sync();form.querySelector('button').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
+ form.oninput=sync;form.onchange=sync;sync();form.querySelector('footer button').onclick=()=>dialog.close();dialog.onclose=()=>dialog.remove();
  form.onsubmit=e=>{e.preventDefault();const next=sync();if(next.scene>next.max){form.querySelector('output').textContent='Raise the episode limit or reduce the scene limit in Advanced.';return}dialog.close();save(next)};dialog.showModal()
 }
 document.addEventListener('click',e=>{if(!e.target.closest('.v31-assistant-header [data-ap-open]'))return;const v=v31init();apEdit(apGet(),v.detail,next=>{const key=cwProdScope().episode;if(key)(v.apEpisodes??={})[key]=next;else v.apDefault=next;cwAssistGenState().quote=null;render()})})
@@ -791,7 +852,7 @@ function cwAssistGenPanel(){
 function v31AssistantPanel(context){
 const a=v31AssistantState(),title=context==='home'?'Your story idea':'Creative Assistant';
 const bubbles=a.messages.slice(-16).map(m=>'<div class="v31-chat-turn '+(m.role==='user'?'user':'assistant')+'"><span class="v31-chat-role">'+(m.role==='user'?'You':'Creative Assistant')+'</span>'+v31escape(m.text)+(m.create?'<br><button class="v31-chat-route" data-action="v31-create-from-chat">Create series from this idea →</button>':'')+(m.characterCompare?'<br><button class="v31-chat-route" type="button" onclick="cwCharacterCompareOpen()">Compare character models →</button>':'')+(m.promo?'<br><button class="v31-chat-route" data-action="v31-promo-open">Open Artwork &amp; Promotion →</button>':'')+(m.space?'<br><button class="v31-chat-route" data-action="v31-chat-route" data-value="'+v31escape(m.space)+'">Open '+v31escape(context==='works'&&cwEasyIs()?cwEasyRouteLabel(m.space).replace(/^Review /,''):(V31_SPACES.find(x=>x.id===m.space)||{}).name||'Works')+' →</button>':'')+'</div>').join('');
-return '<section class="v31-assistant" aria-label="Creative Assistant chat"><div class="v31-assistant-header"><div class="row between"><strong>✦ '+title+'</strong><span class="v31-kpi">Agent · Mockup</span></div><div class="v31-muted">Project-aware guidance · Chat history in this preview</div>'+ (context==='works'?cwAssistGenHeader()+(v31init().mode==='drama'?apBtn(apGet()):''):'')+'</div><div class="v31-chat-history" id="v31-chat-history" role="log" aria-live="polite">'+bubbles+'</div>'+(context==='works'&&S.persona==='creator'?cwEpSuggestions():'')+'<div class="v31-chat-controls">'+(S.persona==='creator'&&context==='works'?'<button type="button" class="btn cwr-assistant-action" aria-haspopup="dialog" onclick="cwCharacterCompareOpen()">✦ Compare character models</button>':'')+'<label class="v31-label" for="v31-chat-input">Ask or describe your idea</label><textarea id="v31-chat-input" data-v31-chat-draft placeholder="e.g. Develop Aurora’s outfit, then prepare Episode 1…">'+v31escape(a.draft)+'</textarea><div class="v31-chat-footer"><span class="v31-muted">Enter to send · Shift+Enter newline</span><button data-action="v31-chat-send">Send ↗</button></div><div class="v31-muted" style="margin-top:6px">Demonstration only: no LLM connection or server-side chat storage.</div>'+ (cwCreditEligible()?'<div class="v31-muted" style="margin-top:8px">Image-first preparation and reusable references reduce avoidable generation. '+B('Estimate credits','navigate','sm','data-value="Plan & Billing"')+'</div>':'')+(context==='works'?cwAssistGenPanel():'')+'</div></section>';
+return '<section class="v31-assistant" aria-label="Creative Assistant chat"><div class="v31-assistant-header"><div class="row between"><strong>✦ '+title+'</strong><span class="v31-kpi">Agent · Mockup</span></div><div class="v31-muted">Project-aware guidance · Chat history in this preview</div>'+ (context==='works'?cwAssistGenHeader()+(v31init().mode==='drama'?apBtn(apGet())+crBanner():''):'')+'</div><div class="v31-chat-history" id="v31-chat-history" role="log" aria-live="polite">'+bubbles+'</div>'+(context==='works'&&S.persona==='creator'?cwEpSuggestions():'')+'<div class="v31-chat-controls">'+(S.persona==='creator'&&context==='works'?'<button type="button" class="btn cwr-assistant-action" aria-haspopup="dialog" onclick="cwCharacterCompareOpen()">✦ Compare character models</button>':'')+'<label class="v31-label" for="v31-chat-input">Ask or describe your idea</label><textarea id="v31-chat-input" data-v31-chat-draft placeholder="e.g. Develop Aurora’s outfit, then prepare Episode 1…">'+v31escape(a.draft)+'</textarea><div class="v31-chat-footer"><span class="v31-muted">Enter to send · Shift+Enter newline</span><button data-action="v31-chat-send">Send ↗</button></div><div class="v31-muted" style="margin-top:6px">Demonstration only: no LLM connection or server-side chat storage.</div>'+ (cwCreditEligible()?'<div class="v31-muted" style="margin-top:8px">Image-first preparation and reusable references reduce avoidable generation. '+B('Estimate credits','navigate','sm','data-value="Plan & Billing"')+'</div>':'')+(context==='works'?cwAssistGenPanel():'')+'</div></section>';
 }
 function v31RouteIntent(raw){
 if(/[·] (Image references|Video reference)/i.test(raw))return 'scene';if(/[·] (Story or script|Story idea|Existing script|Use a template)/i.test(raw))return 'story';
@@ -2579,4 +2640,6 @@ function cwRefineDeepLink(){
  navigate('Library');const first=v31SharedEntityCatalog().characters.find(cwRefineEligible);if(first)cwRefineOpen('library',first.uid);
 }
 window.addEventListener('hashchange',cwRefineDeepLink);cwRefineDeepLink();
+</script><script>function crLink(){if(/^#budget-(easy|advanced)$/.test(location.hash))crOpen(location.hash==='#budget-advanced')}
+window.addEventListener('hashchange',crLink);crLink();
 </script></body></html>
