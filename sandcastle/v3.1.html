@@ -401,7 +401,7 @@ function apBtn(b){return '<button type="button" class="apOpen" data-ap-open aria
 function apEdit(b,adv,save){
  const dialog=document.createElement('dialog');dialog.id='apDialog';dialog.dataset.mode=adv?'advanced':'easy';dialog.setAttribute('aria-labelledby','apTitle');
  const sel=(name,label,opts)=>'<label>'+label+'<select name="'+name+'">'+opts.map(x=>'<option '+(x==b[name]?'selected':'')+'>'+x+'</option>').join('')+'</select></label>';
- dialog.innerHTML='<form><h2 id="apTitle">Adaptive Production Budget</h2><small>'+ (adv?'Advanced':'Easy')+' · Demo credits per episode · 60s example. Pay only for actual use within the approved limit.</small>'+crBanner()+
+ dialog.innerHTML='<form><h2 id="apTitle">Adaptive Production Budget</h2><small>'+ (adv?'Advanced':'Easy')+' · Demo credits per episode · 60s example. Pay only for actual use within the approved limit.</small>'+crBanner()+cwFbEntry(adv)+
  apOptions.map(([title,max,hint],i)=>'<label class="apOption"><input type="radio" name="tier" value="'+i+'" '+(b.i===i?'checked':'')+'><span>'+title+'<small>'+hint+'</small></span><b>'+(max?max.toLocaleString('en-US')+' cr':'Edit')+'</b></label>').join('')+
  '<label id="apLimit">Episode limit in credits<input type="number" name="amount" min="1" max="999999" required value="'+b.max+'"></label>'+
  (adv?'<div class="apGrid">'+sel('min','Minimum resolution',['Auto','480p','720p','1080p'])+sel('camera','Camera freedom',['AI directed','Guided','Precise'])+sel('retry','Max retries',[0,1,2,3])+sel('takes','Takes per key scene',[1,2,3])+sel('focus','Scene allocation',['Auto','Opening','Key scene','Ending'])+'<label>Scene limit (cr)<input type="number" name="scene" min="0" value="'+b.scene+'"></label></div><label><input type="checkbox" name="reuse" '+(b.reuse?'checked':'')+'> Prioritize approved Library assets</label><small>Demo split · opening 25%, key scene 50%, ending 25%. Scene limits count toward the episode total. Choose models in Advanced settings.</small>':'<small>AI keeps connected performances together and plans around your limit. Saved Advanced constraints still apply.</small>')+
@@ -903,6 +903,7 @@ function cwAssistGenPanel(){
  let h='<section class="cw-gen-panel" aria-label="Generation review"><div class="row between"><strong>Generate media</strong><span class="v31-muted">Demo credits: '+g.balance.toLocaleString()+'</span></div>';
  if(adv)h+='<div class="cw-gen-grid">'+cwAssistGenSelect('Image model','image',['Qwen Image (default)','Gemini / Nano Banana','Wan Image (catalog eligible)'])+cwAssistGenSelect('Video model','video',['Wan (default)','Kling','Seedance 2.5 (planned · demo)'])+cwAssistGenSelect(v31init().mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model','voice',['ElevenLabs (default)','Gemini TTS'])+cwAssistGenSelect('Video resolution','resolution',['480p','720p','1080p'])+cwAssistGenSelect('Cinematic direction','direction',['AI-directed sequence (default)','Shot-by-shot controls'])+'</div><div class="v31-muted">Overrides apply to matching tasks only. Seedance is planned, not a connected provider.</div>';
  else h+='<div class="v31-muted">AI plans coherent scenes and flexible camera motion while preserving approved characters, story, and references. Chooses the required images, motion, voice and assembly.</div>';
+ if(v31init().mode==='drama')h+=cwFbEntry(adv);
  if(g.error)h+='<p role="alert" class="cw-gen-error">'+v31escape(g.error)+'</p>';
  if(q){
   h+='<div class="cw-gen-review">'+(q.budget?'<b>'+apOptions[q.budget.i][0]+' · '+q.budget.max+' cr limit</b><small> · '+q.res+' · '+q.budget.camera+' · '+q.budget.retry+' retries'+(q.budget.scene?' · '+q.budget.focus+' ≤ '+q.budget.scene+' cr':'')+'</small>':'')+'<div class="row between"><strong>Review before generating</strong><span class="v31-kpi">'+v31escape(q.kind)+'</span></div><p class="cw-gen-idea">'+v31escape(q.idea)+'</p>'+(q.reuse?.length?'<small>Demo reuse · '+q.reuse.join(', ')+'</small>':'')+'<div class="v31-muted">Cost scope: '+v31escape(q.scope?.label||'Project shared')+' · '+v31escape(q.direction||'AI-directed sequence')+'</div><div class="cw-gen-lines">'+q.lines.map(l=>'<div><span>'+v31escape(l[0])+(adv?'<small>'+v31escape(l[1])+'</small>':'')+'</span><b>'+l[2]+' cr</b></div>').join('')+'</div><div class="cw-gen-total"><span>Estimated total</span><strong>'+q.estimate+' credits · '+cwAssistGenMoney(q.estimate)+'</strong></div><div class="cw-gen-lines"><div><span>Maximum approved</span><b>'+q.cap+' cr · '+cwAssistGenMoney(q.cap)+'</b></div><div><span>Available credits</span><b>'+g.balance.toLocaleString()+'</b></div></div><p class="v31-muted">Illustrative tariff only (1 demo credit = $0.01). Prepaid credits, not an additional cash charge. No real API calls.'+(q.seedance?' Seedance integration is planned; preview only.':'')+'</p><div class="cw-gen-actions"><button type="button" class="btn" onclick="cwAssistGenCancel()">Cancel</button><button type="button" class="btn primary" onclick="cwAssistGenConfirm()"'+(g.balance<q.cap?' disabled':'')+'>Confirm &amp; Generate (demo)</button></div></div>';
@@ -2864,5 +2865,96 @@ dir.push(80,75,1,2,20,0,...common,...Array(10).fill(0),...w(offset),...n);offset
 let end=[80,75,5,6,0,0,0,0,...u(files.length),...u(files.length),...w(dir.length),...w(offset),0,0];
 let a=document.createElement('a');a.href=URL.createObjectURL(files.length===1?new Blob([files[0][1]]):new Blob([...body,new Uint8Array([...dir,...end])],{type:'application/zip'}));a.download=files.length===1?files[0][0]:'EP02-captions.zip';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),30000)
 }
+})();
+</script><style>
+button.cwFbEntry{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;margin:8px 0;padding:10px 12px;font:600 12px/1.45 system-ui;text-align:left;border:1px solid #dcd1f1;background:#f7f4ff;border-radius:10px;color:#54268b;cursor:pointer;white-space:normal}
+#cwFallback{box-sizing:border-box;width:min(495px,94vw);max-height:90dvh;padding:0;border:0;border-radius:20px;margin:auto;background:white;box-shadow:0 22px 90px #18112a44;color:#2e2041;font:14px/1.45 system-ui;overflow:auto}
+#cwFallback::backdrop{background:#21133580;backdrop-filter:blur(3px)}
+#cwFallback *{box-sizing:border-box}
+#cwFallback form{padding:18px 20px 0}
+#cwFallback .fbRow,#cwFallback footer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#cwFallback h2{font:750 21px/1.25 system-ui;margin:12px 0 4px}
+#cwFallback p{margin:6px 0 10px}
+#cwFallback button,#cwFallback select,#cwFallback input[type=number]{max-width:100%;border:1px solid #d9cdec;padding:10px;border-radius:10px;font:600 13px/1.35 system-ui;background:white;color:#54258a;cursor:pointer;white-space:normal}
+#cwFallback select,#cwFallback input[type=number]{display:block;width:100%;margin:4px 0 10px;font-size:16px;color:#302043}
+#cwFallback label{display:block;font-weight:600;font-size:13px}
+#cwFallback input[type=checkbox]{accent-color:#7031ad;width:18px;height:18px;vertical-align:middle;margin-right:7px}
+#cwFallback button[aria-pressed=true],#cwFallback .fbGo{background:#7029b4;color:white;border-color:#7029b4}
+#cwFallback small{display:block;font-size:12px;color:#635579;line-height:1.5}
+#cwFallback .fbCard,#cwFallback output{display:block;margin:12px 0;padding:13px;border-radius:12px;background:#f5f1fc}
+#cwFallback .fbCard .fbRow{padding:4px 0}
+#cwFallback output{background:#fff4dc;color:#80410b;overflow-wrap:anywhere}
+#cwFallback output.pass{background:#e5f7ee;color:#10533e}
+#cwFallback [hidden]{display:none}
+#cwFallback footer{position:sticky;bottom:0;background:white;padding:12px 0;border-top:1px solid #ebe3f3}
+</style>
+<script>
+function cwFbEntry(adv){
+ return '<button type="button" class="cwFbEntry" data-fb-open="'+(adv?'advanced':'easy')+'" aria-haspopup="dialog"><span>Automatic Model Fallback</span><span>Try demo ›</span></button>'
+}
+(()=>{
+const models=['Seedance 2.6 Flash','Seedance 2.5 Flash'],cost=[142,212];
+const defaults={allow:true,first:0,cap:250};
+let prefs={...defaults};
+try{
+ const p=JSON.parse(sessionStorage.cwFbPilot||'null');
+ if(p&&typeof p.allow==='boolean'&&[0,1].includes(p.first)&&Number.isInteger(p.cap)&&p.cap>0&&p.cap<=250)prefs=p
+}catch{}
+function openPilot(advanced){
+ const prev=document.querySelector('#cwFallback');if(prev&&!prev.open)prev.remove();if(prev?.open){prev.querySelector(advanced?'[data-advanced]':'[data-easy]').click();return}
+ const d=document.createElement('dialog');d.id='cwFallback';d.setAttribute('aria-labelledby','fbTitle');
+ d.innerHTML=`<form><div class="fbRow"><small>EP02 · Dialogue pilot · Demo</small><div><button type="button" data-easy>Easy</button> <button type="button" data-advanced>Advanced</button></div></div>
+ <h2 id="fbTitle">Automatic Model Fallback</h2>
+ <small>14 seconds · 720p · Original ElevenLabs dialogue locked</small>
+ <div class="fbCard"><label><input type="checkbox" name="allow">Allow one backup model</label>
+ <p>Switch only if the first model is unavailable and no billable job started. Keep the approved voices and resolution.</p>
+ <div id="fbRoutes"></div><small id="fbMax"></small></div>
+ <div id="fbControls"><label>Preferred model<select name="first"><option value="0">Seedance 2.6 Flash</option><option value="1">Seedance 2.5 Flash</option></select></label>
+ <label>Maximum credits for this clip (1–250)<input type="number" name="cap" required min="1" max="250" step="1"></label></div>
+ <label>Try a scenario<select name="scenario"><option value="unavailable">Primary unavailable · no charge</option><option value="ready">Primary available</option><option value="pending">Job accepted · still running</option><option value="unknown">Timeout · charge unknown</option><option value="quality">Backup cannot use the audio</option><option value="limit">Only 100 credits left</option></select></label>
+ <output aria-live="polite" hidden></output>
+ <small>Illustrative credits only. No uploads, API calls or charges. Settings apply to this demo clip in this tab.</small>
+ <footer><button type="button" data-close>Close</button><button class="fbGo" type="submit">Simulate routing</button></footer></form>`;
+ document.body.append(d);
+ const f=d.querySelector('form'),{allow,first,cap,scenario}=f.elements,out=f.querySelector('output');
+ allow.checked=prefs.allow;first.value=prefs.first;cap.value=prefs.cap;
+ const route=(i,backup)=>'<div class="fbRow"><span>'+(backup?'Backup':'Preferred')+(advanced?' · '+models[i]:'')+'</span><b>'+cost[i]+' cr</b></div>';
+ function sync(){
+  if(!cap.validity.valid)advanced=true;
+  f.querySelector('[data-easy]').setAttribute('aria-pressed',String(!advanced));
+  f.querySelector('[data-advanced]').setAttribute('aria-pressed',String(advanced));
+  f.querySelector('#fbControls').hidden=!advanced;
+  const i=+first.value;
+  f.querySelector('#fbRoutes').innerHTML=route(i,false)+(allow.checked?route(1-i,true):'');
+  f.querySelector('#fbMax').textContent='Clip limit · '+(cap.validity.valid?cap.value:'—')+' cr · At most one paid generation';
+  out.hidden=true;
+  if(cap.validity.valid){
+   prefs={allow:allow.checked,first:i,cap:+cap.value};
+   try{sessionStorage.cwFbPilot=JSON.stringify(prefs)}catch{}
+  }
+ }
+ f.querySelector('[data-easy]').onclick=()=>{advanced=false;sync()};
+ f.querySelector('[data-advanced]').onclick=()=>{advanced=true;sync()};
+ f.querySelector('[data-close]').onclick=()=>d.close();
+ d.onclose=()=>d.remove();f.oninput=sync;f.onchange=sync;
+ f.onsubmit=e=>{
+  e.preventDefault();sync();
+  const x=scenario.value,i=prefs.first,limit=Math.min(prefs.cap,x==='limit'?100:250);
+  let message='',pass=false;
+  if(x==='pending'||x==='unknown')message='Check existing job · '+(x==='pending'?'Already accepted.':'Billing unresolved.')+' Keep the reservation and reconcile before continuing. No second submission.';
+  else if(x!=='ready'&&!prefs.allow)message='Paused · Preferred model unavailable. Backup disabled. Checkpoint saved.';
+  else if(x==='quality')message='Paused · Backup cannot use the approved dialogue. Voice lock preserved. No job submitted.';
+  else{
+   const j=x==='ready'?i:1-i;
+   if(cost[j]>limit)message='Paused · '+cost[j]+' cr needed, '+limit+' cr available. Review budget or save and exit. No job submitted.';
+   else{pass=true;message=(j===i?'Preferred model available. ':'Preferred model unavailable and unbilled. Switched to backup. ')+models[j]+' · '+cost[j]+' cr estimated · 1 simulated job. Original audio retained.'}
+  }
+  out.className=pass?'pass':'';out.textContent=message;out.hidden=false;out.scrollIntoView({block:'center'})
+ };
+ sync();d.showModal()
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-fb-open]');if(b)openPilot(b.dataset.fbOpen==='advanced')});
+function link(){if(/^#fallback-(easy|advanced)$/.test(location.hash))openPilot(location.hash.endsWith('advanced'))}
+window.addEventListener('hashchange',link);link()
 })();
 </script></body></html>
