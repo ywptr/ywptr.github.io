@@ -392,6 +392,118 @@ function crOpen(adv){
 }
 document.addEventListener('click',e=>{if(e.target.closest('[data-cr-open]'))crOpen(e.target.closest('#apDialog')?e.target.closest('#apDialog').dataset.mode==='advanced':!!v31init().detail)})
 
+</script><style>
+.ipLaunch{display:block;min-width:0;width:100%;padding:11px 12px;text-align:left;background:#f7f4fe;color:#43226d;border:1px solid #dfd4f1;border-radius:12px;cursor:pointer;font:600 13px/1.45 system-ui;white-space:normal;overflow-wrap:anywhere;margin:7px 0}
+.ipLaunch small{display:block;color:#67547a;font:12px/1.45 system-ui}
+.cw-create-modebar>.ipLaunch{flex:1 0 100%;margin:0}
+#ipDialog{box-sizing:border-box;width:min(620px,95vw);margin:auto;background:#fff;border:0;padding:0;border-radius:20px;color:#291c3c;max-height:92dvh;overflow:auto;font:14px/1.45 system-ui;box-shadow:0 28px 88px #21113a42}
+#ipDialog *{box-sizing:border-box}
+#ipDialog::backdrop{background:#21152f80;backdrop-filter:blur(3px)}
+#ipDialog section{padding:18px 20px 0}
+#ipDialog header,#ipDialog footer,#ipDialog .ipRow{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#ipDialog header{color:#6435a0;font-weight:700}
+#ipDialog h2{font:750 23px/1.2 system-ui;letter-spacing:-.5px;margin:12px 0 5px}
+#ipDialog small{display:block;color:#62566f;font:12px/1.5 system-ui}
+#ipDialog p{margin:7px 0}
+#ipDialog .ipFields{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+#ipDialog label{min-width:0;font-weight:600;font-size:13px}
+#ipDialog button,#ipDialog select{background:white;border-radius:10px;color:#532780;cursor:pointer;font:600 13px system-ui;border:1px solid #d9cdea;padding:10px;max-width:100%}
+#ipDialog select{font-size:14px;display:block;width:100%;margin-top:5px;color:#2e2143}
+#ipDialog :is([aria-pressed=true],.ipPrimary){background:#702ab4;color:white;border-color:#702ab4}
+#ipDialog button:disabled{opacity:.52;cursor:default}
+#ipDialog .ipLead{padding:14px;border-radius:14px;background:linear-gradient(110deg,#f3edff,#f0f8ff);margin:10px 0}
+#ipDialog .ipLead strong{font-size:17px}
+#ipDialog .ipPick{display:grid;align-items:center;grid-template-columns:18px 1fr auto;gap:8px;border:1px solid #e2dcec;border-radius:11px;padding:10px;margin-top:6px;cursor:pointer}
+#ipDialog .ipPick:has(:checked){background:#faf7ff;border-color:#9155ce}
+#ipDialog input{accent-color:#702ab4;margin:0;width:16px;height:16px;vertical-align:middle}
+#ipDialog .ipWarn{color:#714113;background:#fff5df;border-radius:10px;margin:8px 0;padding:10px;font-size:13px}
+#ipDialog footer{padding:12px 0;position:sticky;bottom:0;background:white;border-top:1px solid #e6dfed;margin-top:12px}
+#ipDialog output{font-weight:600;font-size:13px}
+@media(max-width:490px){#ipDialog .ipFields{grid-template-columns:1fr}#ipDialog section{padding:14px 13px 0}#ipDialog footer output{width:100%}}
+</style>
+<script>
+const ipTasks=['Character identity','Wardrobe','Location','Group scene','Webtoon panels'];
+// Fictional test data only. Each task has ten review attempts.
+const ipPool=[
+ ['Gemini Nano Banana 3',32,23,[96,93,90,94,90],[9,9,9,8,9]],
+ ['Qwen Image 3.0 Pro',24,26,[91,94,87,88,93],[8,9,8,7,9]],
+ ['Dola-Seedream 5.5',28,19,[93,91,96,95,89],[8,8,9,9,8]],
+ ['Dola-Seedream 5.0 Flash',16,9,[84,88,90,84,86],[6,8,9,6,8]],
+ ['GPT Image',34,32,[92,90,92,97,96],[8,8,8,9,9]],
+ ['Wan Image',22,20,[86,87,88,85,88],[7,7,8,7,8]]
+];
+function ipBase(i=1,web=false){return {task:web?4:0,goal:i===0?0:i===2||i===3?2:1,manual:{},portrait:false}}
+function ipGet(){
+ const v=v31init(),e=cwProdScope().episode||'_';
+ return v.ipPicks?.[e]||v.ipDefault||ipBase(apGet().i,v.mode==='webtoon')
+}
+function ipSave(p){
+ const v=v31init(),e=cwProdScope().episode||'_';
+ (v.ipPicks??={})[e]=p;const g=cwAssistGenState();g.quote=null;g.error='';render()
+}
+function ipRank(p){
+ const rows=ipPool.map(([name,cr,time,q,n],id)=>({name,id,cr,time,q:q[p.task],n:n[p.task],avg:cr*10/n[p.task]}));
+ const high=Math.max(...rows.map(x=>x.q)),floor=p.goal===0?85:p.goal===1?high-4:high;
+ const rec=rows.filter(x=>x.q>=floor).sort((a,b)=>a.avg-b.avg||b.q-a.q)[0];
+ const pin=rows[p.manual[p.task]];
+ return {rows,rec,pin,item:pin||rec}
+}
+function ipEntry(p,adv){
+ const {item,pin}=ipRank(p);
+ return '<button type="button" class="ipLaunch" aria-haspopup="dialog">'+(p.portrait?'Review only':pin?'Your pick':'✦ AI Director')+' · '+item.name+' ›<small>'+ipTasks[p.task]+' · '+item.cr+' cr/image · '+(adv?'Compare & choose':'See recommendation')+' · Demo</small>'+(p.portrait?'<small>Seedance portrait eligibility pending</small>':'')+'</button>'
+}
+function ipOpen(initial,advanced,save){
+ if(document.querySelector('#ipDialog[open]'))return;document.querySelector('#ipDialog')?.remove();
+ const p=structuredClone(initial),d=document.createElement('dialog');d.id='ipDialog';d.setAttribute('aria-labelledby','ipTitle');
+ document.body.append(d);
+ const opts=(arr,n)=>arr.map((x,i)=>'<option value="'+i+'" '+(i===n?'selected':'')+'>'+x+'</option>').join('');
+ const goals=['Economy','Smart Optimized','Cinematic'];
+ d.innerHTML=`<section><header><span>✦ AI Director</span><div><button data-mode="easy">Easy</button> <button data-mode="advanced">Advanced</button></div></header>
+ <h2 id="ipTitle">Choose an image model</h2>
+ <small>Simulation only · Fictional scores, timing and credits. No live benchmarks.</small>
+ <div class="ipFields"><label>Image task<select id="ipTask">${opts(ipTasks,p.task)}</select></label><label>Image priority<select id="ipGoal">${opts(goals,p.goal)}</select></label></div>
+ <label><input type="checkbox" id="ipPortrait" ${p.portrait?'checked':''}> Photorealistic faces for Seedance</label>
+ <div id="ipAdvice"></div><div id="ipList"></div>
+ <footer><output aria-live="polite"></output><button data-close>Cancel</button><button class="ipPrimary" data-save>Apply selection</button></footer></section>`;
+ const el=s=>d.querySelector(s);
+ function paint(){
+  const {rec,pin,item,rows}=ipRank(p);
+  d.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(advanced===(b.dataset.mode==='advanced'))));
+  const desc=['Lowest estimated cost per usable image among options scoring at least 85.','Lowest estimated usable cost within 4 points of the highest quality score.','Highest quality score, with usable cost as the tie-breaker.'][p.goal];
+  el('#ipAdvice').innerHTML=(p.portrait?'<div class="ipWarn"><b>Portrait eligibility unverified</b><br>Keep approved faces. Check the source of every portrait before paying. ModelArk lists original Seedream 5.0 Lite, Pro or Flash text-to-image outputs from the same account for 30 days. Editing an external image or using 5.5 is unverified. <a href="https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-portrait-asset-guide" target="_blank" rel="noopener">Check eligibility ↗</a></div>':'')+
+  '<div class="ipLead"><small>'+(p.portrait?'Quality comparison only':'AI recommendation')+' · '+ipTasks[p.task]+'</small><div class="ipRow"><strong>'+rec.name+'</strong><b>'+rec.cr+' cr/image</b></div><p>'+desc+'</p><small>Quality '+rec.q+'/100 · '+rec.n+'/10 accepted · ~'+rec.avg.toFixed(1)+' cr per usable image</small></div>'+
+  (pin?'<p>Manual choice · <b>'+pin.name+'</b> <button data-reset>Use AI pick</button></p>':'')+
+  (advanced?'<small>Choose one model for this task. Price per attempt is on the right. Usable cost includes rejected attempts.</small>':'<small>Reuse an approved Library asset where possible. Switch to Advanced to compare all candidates.</small>');
+  el('#ipList').innerHTML=advanced?rows.map(x=>'<label class="ipPick"><input type="radio" name="ipCandidate" value="'+x.id+'" '+(x.id===item.id?'checked':'')+'><span>'+x.name+(x.id===rec.id?' ✦':'')+'<small>'+x.q+'/100 quality · '+x.n+'/10 accepted · '+x.time+'s · ~'+x.avg.toFixed(1)+' cr usable</small></span><b>'+x.cr+' cr</b></label>').join(''):'';
+  el('output').textContent=item.name+' · '+item.cr+' cr/image';
+  el('[data-save]').textContent=p.portrait?'Save for review':'Apply selection';
+ }
+ d.onchange=e=>{
+  const t=e.target;
+  if(t.id==='ipTask')p.task=+t.value;
+  if(t.id==='ipGoal')p.goal=+t.value;
+  if(t.id==='ipPortrait')p.portrait=t.checked;
+  if(t.name==='ipCandidate'){p.manual[p.task]=+t.value;const y=d.scrollTop;paint();el('input:checked[name=ipCandidate]').focus({preventScroll:true});d.scrollTop=y;return}
+  paint()
+ };
+ d.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-mode')){advanced=b.dataset.mode==='advanced';paint()}
+  if(b.hasAttribute('data-reset')){delete p.manual[p.task];paint()}
+  if(b.hasAttribute('data-close'))d.close();
+  if(b.hasAttribute('data-save')){d.close();save(p,advanced)}
+ };
+ d.onclose=()=>d.remove();paint();d.showModal()
+}
+document.addEventListener('click',e=>{if(e.target.closest('.cw-gen-panel .ipLaunch'))ipOpen(ipGet(),!!v31init().detail,ipSave)});
+function ipLink(){
+ if(!/^#image-models-(easy|advanced)$/.test(location.hash))return;document.querySelector('#ipDialog[open]')?.close();
+ if(S.persona!=='creator')choosePersona('creator');
+ cwEpGo('edit','project-aurora','ep-2');
+ const adv=location.hash.endsWith('advanced');cwAssistGenMode(adv);
+ ipOpen(ipGet(),adv,(p,a)=>{v31init().detail=a;if(cwSmall.matches)cwPhone='Chat';ipSave(p);requestAnimationFrame(()=>document.querySelector('.cw-gen-panel .ipLaunch')?.scrollIntoView({block:'center'}))})
+}
+
 const apOptions=[['Economy',500,'Reuse approved assets first.'],['Smart Optimized',800,'Recommended · balance motion, detail and cost.'],['Cinematic',1500,'Prioritize facial detail and key performances.'],['Premium Cinematic',3000,'Allow more takes and selective refinement.'],['Custom Budget',0,'Set a maximum for this episode.']];
 function apGet(setup){
  const scope=setup?.kind==='series'?{}:cwProdScope(),v=v31init();
@@ -877,8 +989,8 @@ function cwAssistGenQuote(op=''){
     g.quote=null;g.error='Locked voice missing. Review the speaker in Character Bible before quoting dialogue. Visual previews remain available.';render();return
   }
   const lockedVoices=selectedVoiceEp?vcFor(selectedVoiceEp).filter(x=>x.on&&x.profile):[];
-  const budget=kind==='Micro-drama episode'&&v.mode==='drama'?apGet():null; const img=adv?g.image:'Qwen Image',vid=adv?g.video:'Wan',voice=lockedVoices.length?'ElevenLabs · '+lockedVoices.map(x=>x.profile.label+' v'+x.rev).join(', ')+' (locked)':adv?g.voice:'ElevenLabs',res=budget&&parseInt(budget.min)>parseInt(adv?g.resolution:'720p')?budget.min:adv?g.resolution:'720p';
-  const ic=img.includes('Gemini')?32:24,vc=(vid.includes('Seedance')?46:vid.includes('Kling')?42:32)*(res==='1080p'?1.5:1),lines=[];
+  const budget=kind==='Micro-drama episode'&&v.mode==='drama'?apGet():null; const ip=ipGet(),picked=ipRank(ip).item,img=picked.name,vid=adv?g.video:'Wan',voice=lockedVoices.length?'ElevenLabs · '+lockedVoices.map(x=>x.profile.label+' v'+x.rev).join(', ')+' (locked)':adv?g.voice:'ElevenLabs',res=budget&&parseInt(budget.min)>parseInt(adv?g.resolution:'720p')?budget.min:adv?g.resolution:'720p';
+  const ic=picked.cr,vc=(vid.includes('Seedance')?46:vid.includes('Kling')?42:32)*(res==='1080p'?1.5:1),lines=[];
   const reuse=kind.endsWith(' episode')&&budget?.reuse!==false?cwReusable():[],frames=budget&&!budget.reuse?6:reuse.includes('Images')?4:6;
   if(kind==='Visual preview')lines.push(['Character & scene references',img,ic*2]);
   else if(kind==='Micro-drama episode'&&!budget){lines.push(['Story & shot plan','Automatic',12],[frames+' new keyframes',img,ic*frames],['12s generated motion',vid,vc*12],['Dialogue / voice',voice,18],['Assembly & captions','Automatic',8]);}else if(kind==='Micro-drama episode'){lines.push(['Story & shot plan','Automatic',12],[frames+' new keyframes',img,ic*frames],['Continuous motion · 60s demo',vid,Math.ceil(vc*60*[0.12,0.25,0.45,0.8,0.12][budget.i])],['Additional key takes',vid,vc*4*(budget.takes-1)],['Dialogue / voice',voice,18],['Assembly & captions','Automatic',8]);}
@@ -886,6 +998,12 @@ function cwAssistGenQuote(op=''){
   else if(kind==='Image')lines.push(['1 image',img,ic]);
   else if(kind==='Voice')lines.push(['Voice generation',voice,18]);
   else lines.push(['5s motion clip',vid,vc*5]);
+  const imageWork=['Visual preview','Micro-drama episode','Webtoon episode','Image'].includes(kind);
+  if(ip.portrait&&(imageWork||kind==='Video clip')){g.quote=null;g.error='Portrait route pending review. Verify reference eligibility before generating images for Seedance.';render();return}
+  if(imageWork&&kind!=='Image'){
+   const ix=lines.findIndex(l=>l[1]===img),batch=kind==='Visual preview'?[0,3]:web?Array(frames).fill(4):[0,1,2,3,...Array(Math.max(0,frames-4)).fill(3)];
+   if(ix>=0)lines.splice(ix,1,...[...new Set(batch)].map(task=>{const model=ipRank({...ip,task}).item,n=batch.filter(t=>t===task).length;return [n+' × '+ipTasks[task],model.name,n*model.cr]}))
+  }
   const estimate=Math.ceil(lines.reduce((n,l)=>n+l[2],0)),cap=budget?Math.min(budget.max,Math.ceil(estimate*(1+.1*budget.retry))):Math.ceil(estimate*1.1);
  if(budget?.scene&&Math.ceil(estimate*({'Opening':.25,'Key scene':.5,'Ending':.25}[budget.focus]))>budget.scene){g.quote=null;g.error='Scene limit exceeded. Demo allocation is 25% opening, 50% key scene and 25% ending. Adjust the scene cap in Advanced.';render();return}if(budget&&estimate>budget.max){g.quote=null;g.error='Estimate '+estimate+' cr exceeds your '+budget.max+' cr episode limit. Adjust the budget or settings before approval.';render();requestAnimationFrame(()=>document.querySelector('.cw-gen-error')?.scrollIntoView({block:'center'}));return}
   g.quote={budget,id:++g.seq,learn:cwMind().on,reuse,scope:cwProdScope(),direction:adv?(g.direction||'AI-directed sequence (default)'):'AI-directed sequence',idea:idea.slice(0,2500),kind,adv,lines,estimate,cap,res,seedance:lines.some(l=>l[1].includes('Seedance'))};g.error='';render();
@@ -901,12 +1019,13 @@ function cwAssistGenConfirm(){
 function cwAssistGenPanel(){
  const g=cwAssistGenState(),adv=v31init().detail,q=g.quote&&g.quote.adv===!!adv?g.quote:null,r=g.last;
  let h='<section class="cw-gen-panel" aria-label="Generation review"><div class="row between"><strong>Generate media</strong><span class="v31-muted">Demo credits: '+g.balance.toLocaleString()+'</span></div>';
- if(adv)h+='<div class="cw-gen-grid">'+cwAssistGenSelect('Image model','image',['Qwen Image (default)','Gemini / Nano Banana','Wan Image (catalog eligible)'])+cwAssistGenSelect('Video model','video',['Wan (default)','Kling','Seedance 2.5 (planned · demo)'])+cwAssistGenSelect(v31init().mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model','voice',['ElevenLabs (default)','Gemini TTS'])+cwAssistGenSelect('Video resolution','resolution',['480p','720p','1080p'])+cwAssistGenSelect('Cinematic direction','direction',['AI-directed sequence (default)','Shot-by-shot controls'])+'</div><div class="v31-muted">Overrides apply to matching tasks only. Seedance is planned, not a connected provider.</div>';
+ h+=ipEntry(ipGet(),adv);
+ if(adv)h+='<div class="cw-gen-grid">'+cwAssistGenSelect('Video model','video',['Wan (default)','Kling','Seedance 2.5 (planned · demo)'])+cwAssistGenSelect(v31init().mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model','voice',['ElevenLabs (default)','Gemini TTS'])+cwAssistGenSelect('Video resolution','resolution',['480p','720p','1080p'])+cwAssistGenSelect('Cinematic direction','direction',['AI-directed sequence (default)','Shot-by-shot controls'])+'</div><div class="v31-muted">Overrides apply to matching tasks only. Seedance is planned, not a connected provider.</div>';
  else h+='<div class="v31-muted">AI plans coherent scenes and flexible camera motion while preserving approved characters, story, and references. Chooses the required images, motion, voice and assembly.</div>';
  if(v31init().mode==='drama')h+=cwFbEntry(adv);
  if(g.error)h+='<p role="alert" class="cw-gen-error">'+v31escape(g.error)+'</p>';
  if(q){
-  h+='<div class="cw-gen-review">'+(q.budget?'<b>'+apOptions[q.budget.i][0]+' · '+q.budget.max+' cr limit</b><small> · '+q.res+' · '+q.budget.camera+' · '+q.budget.retry+' retries'+(q.budget.scene?' · '+q.budget.focus+' ≤ '+q.budget.scene+' cr':'')+'</small>':'')+'<div class="row between"><strong>Review before generating</strong><span class="v31-kpi">'+v31escape(q.kind)+'</span></div><p class="cw-gen-idea">'+v31escape(q.idea)+'</p>'+(q.reuse?.length?'<small>Demo reuse · '+q.reuse.join(', ')+'</small>':'')+'<div class="v31-muted">Cost scope: '+v31escape(q.scope?.label||'Project shared')+' · '+v31escape(q.direction||'AI-directed sequence')+'</div><div class="cw-gen-lines">'+q.lines.map(l=>'<div><span>'+v31escape(l[0])+(adv?'<small>'+v31escape(l[1])+'</small>':'')+'</span><b>'+l[2]+' cr</b></div>').join('')+'</div><div class="cw-gen-total"><span>Estimated total</span><strong>'+q.estimate+' credits · '+cwAssistGenMoney(q.estimate)+'</strong></div><div class="cw-gen-lines"><div><span>Maximum approved</span><b>'+q.cap+' cr · '+cwAssistGenMoney(q.cap)+'</b></div><div><span>Available credits</span><b>'+g.balance.toLocaleString()+'</b></div></div><p class="v31-muted">Illustrative tariff only (1 demo credit = $0.01). Prepaid credits, not an additional cash charge. No real API calls.'+(q.seedance?' Seedance integration is planned; preview only.':'')+'</p><div class="cw-gen-actions"><button type="button" class="btn" onclick="cwAssistGenCancel()">Cancel</button><button type="button" class="btn primary" onclick="cwAssistGenConfirm()"'+(g.balance<q.cap?' disabled':'')+'>Confirm &amp; Generate (demo)</button></div></div>';
+  h+='<div class="cw-gen-review">'+(q.budget?'<b>'+apOptions[q.budget.i][0]+' · '+q.budget.max+' cr limit</b><small> · '+q.res+' · '+q.budget.camera+' · '+q.budget.retry+' retries'+(q.budget.scene?' · '+q.budget.focus+' ≤ '+q.budget.scene+' cr':'')+'</small>':'')+'<div class="row between"><strong>Review before generating</strong><span class="v31-kpi">'+v31escape(q.kind)+'</span></div><p class="cw-gen-idea">'+v31escape(q.idea)+'</p>'+(q.reuse?.length?'<small>Demo reuse · '+q.reuse.join(', ')+'</small>':'')+'<div class="v31-muted">Cost scope: '+v31escape(q.scope?.label||'Project shared')+' · '+v31escape(q.direction||'AI-directed sequence')+'</div><div class="cw-gen-lines">'+q.lines.map(l=>'<div><span>'+v31escape(l[0])+(adv||ipPool.some(x=>x[0]===l[1])?'<small>'+v31escape(l[1])+'</small>':'')+'</span><b>'+l[2]+' cr</b></div>').join('')+'</div><div class="cw-gen-total"><span>Estimated total</span><strong>'+q.estimate+' credits · '+cwAssistGenMoney(q.estimate)+'</strong></div><div class="cw-gen-lines"><div><span>Maximum approved</span><b>'+q.cap+' cr · '+cwAssistGenMoney(q.cap)+'</b></div><div><span>Available credits</span><b>'+g.balance.toLocaleString()+'</b></div></div><p class="v31-muted">Illustrative tariff only (1 demo credit = $0.01). Prepaid credits, not an additional cash charge. No real API calls.'+(q.seedance?' Seedance integration is planned; preview only.':'')+'</p><div class="cw-gen-actions"><button type="button" class="btn" onclick="cwAssistGenCancel()">Cancel</button><button type="button" class="btn primary" onclick="cwAssistGenConfirm()"'+(g.balance<q.cap?' disabled':'')+'>Confirm &amp; Generate (demo)</button></div></div>';
  } else if(!adv&&S.persona==='creator')h+='<div id="cwStartOptions" '+(cwHasIdea()?'':'hidden')+'>'+cwSteps()+'</div>';else h+='<button type="button" '+(!adv&&!cwHasIdea()?'hidden style="display:none"':'')+' class="btn primary cw-gen-start" onclick="cwAssistGenQuote()">✦ Generate → review cost</button>';
  if(r&&r.scope?.project===cwProdScope().project&&r.scope?.episode===cwProdScope().episode)h+='<div class="cw-gen-receipt" role="status"><div class="row between"><strong>✓ Generation complete (demo)</strong><span class="v31-muted">Receipt #'+r.id+'</span></div><div class="cw-gen-lines"><div><span>Estimated</span><b>'+r.estimate+' cr</b></div><div><span>Actual charge</span><b>'+r.actual+' cr · '+cwAssistGenMoney(r.actual)+'</b></div><div><span>Unused reservation released</span><b>'+ (r.cap-r.actual)+' cr</b></div><div><span>Remaining demo balance</span><b>'+r.remaining.toLocaleString()+' cr</b></div></div><div class="v31-muted">No media generated or real credits spent.'+(r.adv?' Models: '+v31escape([...new Set(r.lines.map(l=>l[1]))].join(', '))+'.':'')+'</div></div>';
  if(r&&r.scope?.project===cwProdScope().project&&r.scope?.episode===cwProdScope().episode&&S.persona==='creator'){
@@ -2183,10 +2302,14 @@ function cwPanelSync(){
  const settings=page.querySelector('#cw-start-models');
  page.querySelector('[data-ap-open]')?.remove();
  if(f.mode==='drama'){settings.insertAdjacentHTML('beforebegin',apBtn(apGet(f)));page.querySelector('[data-ap-open]').onclick=()=>apEdit(apGet(f),f.advanced,next=>{f.budget=next;cwPanelSync()})}
+ page.querySelector('.cw-create-modebar .ipLaunch')?.remove();
+ const choice=f.ip|| (f.kind==='series'?ipBase(apGet(f).i,f.mode==='webtoon'):v31init().ipDefault||ipBase(apGet(f).i,f.mode==='webtoon'));
+ settings.insertAdjacentHTML('beforebegin',ipEntry(choice,f.advanced));
+ page.querySelector('.cw-create-modebar .ipLaunch').onclick=()=>ipOpen(choice,f.advanced,p=>{f.ip=p;cwPanelSync()});
  settings.hidden=!f.advanced;
  if(f.advanced){
  f.preferences=f.preferences||{};
- const fields=[['image','Image model',['Qwen Image (default)','Gemini / Nano Banana','Wan Image (catalog eligible)']],['voice',f.mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model',['ElevenLabs (default)','Gemini TTS']],...(['webtoon'].includes(f.mode)?[]:[['video','Video model',['Wan (default)','Kling','Seedance 2.5 (planned · demo)']],['direction','Cinematic direction',['AI-directed sequence (default)','Shot-by-shot controls']],['resolution','Video resolution',['480p','720p','1080p']]])];
+ const fields=[['voice',f.mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model',['ElevenLabs (default)','Gemini TTS']],...(['webtoon'].includes(f.mode)?[]:[['video','Video model',['Wan (default)','Kling','Seedance 2.5 (planned · demo)']],['direction','Cinematic direction',['AI-directed sequence (default)','Shot-by-shot controls']],['resolution','Video resolution',['480p','720p','1080p']]])];
  settings.innerHTML=fields.map(([key,name,opts])=>'<label class="cw-gen-label">'+name+'<select data-start-key="'+key+'">'+opts.map(x=>opt(x,x,f.preferences[key]||(key==='resolution'?'720p':opts[0]))).join('')+'</select></label>').join('');
  settings.querySelectorAll('select').forEach(el=>el.onchange=()=>{f.preferences[el.dataset.startKey]=el.value});
  }
@@ -2349,6 +2472,7 @@ function finish(){
   if(draft){const a=v.assistant||(v.assistant={draft:'',messages:[]});a.messages.push(...f.chat.messages.map(m=>({role:m.role,text:m.text})));if(f.chat.input.trim())a.messages.push({role:'assistant',text:'Unsent setup note retained: '+f.chat.input});if(a.draft.trim())a.messages.push({role:'assistant',text:'Previous unsent brief retained for your reference: '+a.draft});a.draft=(ep.title+' · '+draft).slice(0,2500);a.messages.push({role:'assistant',text:'Episode brief prepared for '+ep.title+'. Approved series details and existing episode content have not been replaced.'});}
  }
  if(f.mode==='drama'&&f.budget){const v=v31init();if(f.kind==='series')v.apDefault=f.budget;else(v.apEpisodes??={})[v31StoryState().selected]=f.budget;cwAssistGenState().quote=null}
+ if(f.ip){if(isSeries)v31init().ipDefault=f.ip;else (v31init().ipPicks??={})[v31StoryState().selected]=f.ip;cwAssistGenState().quote=null}
  if(f.advanced){const g=cwAssistGenState();Object.assign(g,f.preferences||{});g.quote=null;}
  delete drafts[f.key];f=null;S.page='Works';S.modal='';S.drawer=false;cwPhone=draft?'Chat':'Editor';cwWide='Split';render();
  const chat=document.getElementById('v31-chat-input');if(draft&&chat){chat.focus({preventScroll:true})}
@@ -2592,7 +2716,7 @@ cwReportLink()
 .cwr-assistant-action{display:block;width:100%;text-align:left;margin:0 0 8px;min-height:36px}.cwr-new-placeholder{display:grid;align-content:center;justify-items:center;min-height:155px;background:#f2edf8;color:#9074b0;border-radius:8px;font-size:32px}.cwr-new-placeholder small{font-size:11px;color:#6e5a88;text-align:center}@media(max-width:640px){.cwr-new-placeholder{grid-row:1/5;min-height:116px;font-size:24px}.cwr-assistant-action{min-height:44px}}@media(max-width:350px){.cwr-views{grid-template-columns:repeat(2,minmax(0,1fr))}.cwr-head h2{font-size:17px}.cwr-foot .btn{font-size:11px}}
 </style><script>
 /* Character Refinement: planned simulation only. No requests or actual image generation. */
-const cwRefineModels=['Qwen Image','Kling Image','Gemini Nano Banana 3'];
+const cwRefineModels=['Qwen Image 3.0 Pro','Kling Image','Gemini Nano Banana 3','Dola-Seedream 5.5','Dola-Seedream 5.0 Flash','GPT Image'];
 const cwRefineViews=['Front portrait','Left 3/4','Right 3/4','Left profile','Right profile','Medium shot','Full-body front','Full-body 3/4','Neutral expression','Wardrobe reference'];
 function cwRefineEligible(ch){return !!(ch && (ch.portrait || ch.referenceUrl || (ch.assets||[]).length));}
 function cwRefineProfileAction(ch){
@@ -2957,4 +3081,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fb-open]')
 function link(){if(/^#fallback-(easy|advanced)$/.test(location.hash))openPilot(location.hash.endsWith('advanced'))}
 window.addEventListener('hashchange',link);link()
 })();
-</script></body></html>
+</script><script>window.addEventListener('hashchange',ipLink);ipLink()</script></body></html>
