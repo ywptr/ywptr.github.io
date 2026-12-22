@@ -448,13 +448,32 @@ function ipRank(p){
  const pin=rows[p.manual[p.task]];
  return {rows,rec,pin,item:pin||rec}
 }
+function ipCheck(p){
+ if(!p.portrait)return '';
+ return p.assetSource==='external'?'Seedance unavailable · External portraits need approval':p.assetSource==='expired'?'Seedance unavailable · Original no longer eligible':p.assetSource==='unknown'?'Seedance paused · Verify source':''
+}
+function ipMessage(p,adv){
+ const reason=ipCheck(p);
+ if(!p.portrait)return '';
+ const info={
+ external:'This Gemini reference set failed the portrait check. Keep the original faces and review another video model. No automatic switch or redraw.',
+ expired:'Edited, expired or cross-account outputs cannot rely on the original trusted route. Check for an eligible original.',
+ unknown:'Check all faces, including extras. Selecting a Seedream model does not verify an existing file.',
+ native:'Example only · Original Seedream 5.0 Flash text-to-image output, same account, 7 days old. Check every asset again before sending.',
+ active:'Example only · An approved virtual portrait must be submitted by its Active asset ID.',
+ place:'Example only · No face in this location image. Check the other references independently.'
+ };
+ return '<div role="status" class="ipWarn" style="'+(!reason?'background:#e9f8ef;color:#16563b':'')+'"><b>'+(reason||'Example passes this portrait check')+'</b><p>'+info[p.assetSource]+'</p>'+
+ (adv?'<p>Seedance 2.5 Flash · '+(reason?'Submission blocked':'Subject to moderation')+' · 0 credits spent</p><small>Trusted stills · Original ModelArk Seedream 5.0 Lite, Pro or Flash text-to-image within 30 days on the same account. No verified trust for 5.5 or Gemini edits. Virtual Portrait requires account access and approval.</small>':'')+
+ (reason?'<details><summary style="cursor:pointer;font-weight:600">Review alternatives</summary>Check HappyWan or Kling for the approved stills and audio. For a separate casting test, try Seedream 5.0 Flash → Seedance. Keep this episode unchanged.</details>':'')+'</div>'
+}
 function ipEntry(p,adv){
  const {item,pin}=ipRank(p);
- return '<button type="button" class="ipLaunch" aria-haspopup="dialog">'+(p.portrait?'Review only':pin?'Your pick':'✦ AI Director')+' · '+item.name+' ›<small>'+ipTasks[p.task]+' · '+item.cr+' cr/image · '+(adv?'Compare & choose':'See recommendation')+' · Demo</small>'+(p.portrait?'<small>Seedance portrait eligibility pending</small>':'')+'</button>'
+ return '<button type="button" class="ipLaunch" aria-haspopup="dialog">'+(ipCheck(p)?'Review only':pin?'Your pick':'✦ AI Director')+' · '+item.name+' ›<small>'+ipTasks[p.task]+' · '+item.cr+' cr/image · '+(adv?'Compare & choose':'See recommendation')+' · Demo</small>'+(p.portrait?'<small>'+(ipCheck(p)||'Portrait example · Verify before use')+'</small>':'')+'</button>'
 }
 function ipOpen(initial,advanced,save){
  if(document.querySelector('#ipDialog[open]'))return;document.querySelector('#ipDialog')?.remove();
- const p=structuredClone(initial),d=document.createElement('dialog');d.id='ipDialog';d.setAttribute('aria-labelledby','ipTitle');
+ const p=structuredClone(initial);p.assetSource??='unknown';const d=document.createElement('dialog');d.id='ipDialog';d.setAttribute('aria-labelledby','ipTitle');
  document.body.append(d);
  const opts=(arr,n)=>arr.map((x,i)=>'<option value="'+i+'" '+(i===n?'selected':'')+'>'+x+'</option>').join('');
  const goals=['Economy','Smart Optimized','Cinematic'];
@@ -462,7 +481,8 @@ function ipOpen(initial,advanced,save){
  <h2 id="ipTitle">Choose an image model</h2>
  <small>Simulation only · Fictional scores, timing and credits. No live benchmarks.</small>
  <div class="ipFields"><label>Image task<select id="ipTask">${opts(ipTasks,p.task)}</select></label><label>Image priority<select id="ipGoal">${opts(goals,p.goal)}</select></label></div>
- <label><input type="checkbox" id="ipPortrait" ${p.portrait?'checked':''}> Photorealistic faces for Seedance</label>
+ <label><input type="checkbox" id="ipPortrait" ${p.portrait?'checked':''}> Check references for Seedance</label>
+ <label id="ipCase" style="margin-top:10px">Reference set · simulation<select id="ipSource"><option value="external">EP02 · Gemini portraits rejected</option><option value="unknown">Source not verified</option><option value="native">Seedream 5.0 Flash · original</option><option value="expired">Edited or expired original</option><option value="active">Virtual Portrait · Active ID</option><option value="place">Location · no faces</option></select></label>
  <div id="ipAdvice"></div><div id="ipList"></div>
  <footer><output aria-live="polite"></output><button data-close>Cancel</button><button class="ipPrimary" data-save>Apply selection</button></footer></section>`;
  const el=s=>d.querySelector(s);
@@ -470,19 +490,21 @@ function ipOpen(initial,advanced,save){
   const {rec,pin,item,rows}=ipRank(p);
   d.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(advanced===(b.dataset.mode==='advanced'))));
   const desc=['Lowest estimated cost per usable image among options scoring at least 85.','Lowest estimated usable cost within 4 points of the highest quality score.','Highest quality score, with usable cost as the tie-breaker.'][p.goal];
-  el('#ipAdvice').innerHTML=(p.portrait?'<div class="ipWarn"><b>Portrait eligibility unverified</b><br>Keep approved faces. Check the source of every portrait before paying. ModelArk lists original Seedream 5.0 Lite, Pro or Flash text-to-image outputs from the same account for 30 days. Editing an external image or using 5.5 is unverified. <a href="https://ai.byteplus.com/ark/region:ap-southeast-1/docs/seedance-portrait-asset-guide" target="_blank" rel="noopener">Check eligibility ↗</a></div>':'')+
+  el('#ipCase').hidden=!p.portrait;el('#ipSource').value=p.assetSource;
+  el('#ipAdvice').innerHTML=ipMessage(p,advanced)+
   '<div class="ipLead"><small>'+(p.portrait?'Quality comparison only':'AI recommendation')+' · '+ipTasks[p.task]+'</small><div class="ipRow"><strong>'+rec.name+'</strong><b>'+rec.cr+' cr/image</b></div><p>'+desc+'</p><small>Quality '+rec.q+'/100 · '+rec.n+'/10 accepted · ~'+rec.avg.toFixed(1)+' cr per usable image</small></div>'+
   (pin?'<p>Manual choice · <b>'+pin.name+'</b> <button data-reset>Use AI pick</button></p>':'')+
   (advanced?'<small>Choose one model for this task. Price per attempt is on the right. Usable cost includes rejected attempts.</small>':'<small>Reuse an approved Library asset where possible. Switch to Advanced to compare all candidates.</small>');
   el('#ipList').innerHTML=advanced?rows.map(x=>'<label class="ipPick"><input type="radio" name="ipCandidate" value="'+x.id+'" '+(x.id===item.id?'checked':'')+'><span>'+x.name+(x.id===rec.id?' ✦':'')+'<small>'+x.q+'/100 quality · '+x.n+'/10 accepted · '+x.time+'s · ~'+x.avg.toFixed(1)+' cr usable</small></span><b>'+x.cr+' cr</b></label>').join(''):'';
   el('output').textContent=item.name+' · '+item.cr+' cr/image';
-  el('[data-save]').textContent=p.portrait?'Save for review':'Apply selection';
+  el('[data-save]').textContent=ipCheck(p)?'Save for review':'Apply selection';
  }
  d.onchange=e=>{
   const t=e.target;
   if(t.id==='ipTask')p.task=+t.value;
   if(t.id==='ipGoal')p.goal=+t.value;
   if(t.id==='ipPortrait')p.portrait=t.checked;
+  if(t.id==='ipSource')p.assetSource=t.value;
   if(t.name==='ipCandidate'){p.manual[p.task]=+t.value;const y=d.scrollTop;paint();el('input:checked[name=ipCandidate]').focus({preventScroll:true});d.scrollTop=y;return}
   paint()
  };
@@ -497,11 +519,11 @@ function ipOpen(initial,advanced,save){
 }
 document.addEventListener('click',e=>{if(e.target.closest('.cw-gen-panel .ipLaunch'))ipOpen(ipGet(),!!v31init().detail,ipSave)});
 function ipLink(){
- if(!/^#image-models-(easy|advanced)$/.test(location.hash))return;document.querySelector('#ipDialog[open]')?.close();
+ if(!/^#(?:image-models|seedance-check)-(easy|advanced)$/.test(location.hash))return;document.querySelector('#ipDialog[open]')?.close();
  if(S.persona!=='creator')choosePersona('creator');
  cwEpGo('edit','project-aurora','ep-2');
  const adv=location.hash.endsWith('advanced');cwAssistGenMode(adv);
- ipOpen(ipGet(),adv,(p,a)=>{v31init().detail=a;if(cwSmall.matches)cwPhone='Chat';ipSave(p);requestAnimationFrame(()=>document.querySelector('.cw-gen-panel .ipLaunch')?.scrollIntoView({block:'center'}))})
+ ipOpen(location.hash.startsWith('#seedance-check')?{...ipGet(),portrait:true,assetSource:'external'}:ipGet(),adv,(p,a)=>{v31init().detail=a;if(cwSmall.matches)cwPhone='Chat';ipSave(p);requestAnimationFrame(()=>document.querySelector('.cw-gen-panel .ipLaunch')?.scrollIntoView({block:'center'}))})
 }
 
 const apOptions=[['Economy',500,'Reuse approved assets first.'],['Smart Optimized',800,'Recommended · balance motion, detail and cost.'],['Cinematic',1500,'Prioritize facial detail and key performances.'],['Premium Cinematic',3000,'Allow more takes and selective refinement.'],['Custom Budget',0,'Set a maximum for this episode.']];
@@ -885,7 +907,8 @@ function cwAssistGenMode(advanced){
   const v=v31init(),g=cwAssistGenState();v.detail=advanced;v.easyEdit=null;if(!advanced&&!v.easyTab)v.easyTab='assistant';g.quote=null;g.error='';render();
 }
 function cwAssistGenChange(key,value){
-  const g=cwAssistGenState();g[key]=value;g.quote=null;g.error='';render();
+  const g=cwAssistGenState();g[key]=value;g.quote=null;g.error='';
+  if(key==='video'){const p=ipGet();ipSave({...p,portrait:value.includes('Seedance'),assetSource:p.assetSource||'unknown'});return}render();
 }
 function cwAssistGenSelect(label,key,choices){
   const g=cwAssistGenState();
@@ -999,7 +1022,7 @@ function cwAssistGenQuote(op=''){
   else if(kind==='Voice')lines.push(['Voice generation',voice,18]);
   else lines.push(['5s motion clip',vid,vc*5]);
   const imageWork=['Visual preview','Micro-drama episode','Webtoon episode','Image'].includes(kind);
-  if(ip.portrait&&(imageWork||kind==='Video clip')){g.quote=null;g.error='Portrait route pending review. Verify reference eligibility before generating images for Seedance.';render();return}
+  if((ipCheck(ip)||vid.includes('Seedance')&&!ip.portrait||ip.portrait&&ip.assetSource==='place'&&!(kind==='Image'&&ip.task===2))&&(imageWork||kind==='Video clip')){g.quote=null;g.error='Portrait check · '+(ipCheck(ip)||'Check all Seedance references in the AI Director panel first.');render();return}
   if(imageWork&&kind!=='Image'){
    const ix=lines.findIndex(l=>l[1]===img),batch=kind==='Visual preview'?[0,3]:web?Array(frames).fill(4):[0,1,2,3,...Array(Math.max(0,frames-4)).fill(3)];
    if(ix>=0)lines.splice(ix,1,...[...new Set(batch)].map(task=>{const model=ipRank({...ip,task}).item,n=batch.filter(t=>t===task).length;return [n+' × '+ipTasks[task],model.name,n*model.cr]}))
@@ -1020,7 +1043,7 @@ function cwAssistGenPanel(){
  const g=cwAssistGenState(),adv=v31init().detail,q=g.quote&&g.quote.adv===!!adv?g.quote:null,r=g.last;
  let h='<section class="cw-gen-panel" aria-label="Generation review"><div class="row between"><strong>Generate media</strong><span class="v31-muted">Demo credits: '+g.balance.toLocaleString()+'</span></div>';
  h+=ipEntry(ipGet(),adv);
- if(adv)h+='<div class="cw-gen-grid">'+cwAssistGenSelect('Video model','video',['Wan (default)','Kling','Seedance 2.5 (planned · demo)'])+cwAssistGenSelect(v31init().mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model','voice',['ElevenLabs (default)','Gemini TTS'])+cwAssistGenSelect('Video resolution','resolution',['480p','720p','1080p'])+cwAssistGenSelect('Cinematic direction','direction',['AI-directed sequence (default)','Shot-by-shot controls'])+'</div><div class="v31-muted">Overrides apply to matching tasks only. Seedance is planned, not a connected provider.</div>';
+ if(adv)h+='<div class="cw-gen-grid">'+cwAssistGenSelect('Video model','video',['Wan (default)','Kling','Seedance 2.5 Flash (demo)'])+cwAssistGenSelect(v31init().mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model','voice',['ElevenLabs (default)','Gemini TTS'])+cwAssistGenSelect('Video resolution','resolution',['480p','720p','1080p'])+cwAssistGenSelect('Cinematic direction','direction',['AI-directed sequence (default)','Shot-by-shot controls'])+'</div><div class="v31-muted">Overrides apply to matching tasks only. Seedance is planned, not a connected provider.</div>';
  else h+='<div class="v31-muted">AI plans coherent scenes and flexible camera motion while preserving approved characters, story, and references. Chooses the required images, motion, voice and assembly.</div>';
  if(v31init().mode==='drama')h+=cwFbEntry(adv);
  if(g.error)h+='<p role="alert" class="cw-gen-error">'+v31escape(g.error)+'</p>';
@@ -2309,9 +2332,9 @@ function cwPanelSync(){
  settings.hidden=!f.advanced;
  if(f.advanced){
  f.preferences=f.preferences||{};
- const fields=[['voice',f.mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model',['ElevenLabs (default)','Gemini TTS']],...(['webtoon'].includes(f.mode)?[]:[['video','Video model',['Wan (default)','Kling','Seedance 2.5 (planned · demo)']],['direction','Cinematic direction',['AI-directed sequence (default)','Shot-by-shot controls']],['resolution','Video resolution',['480p','720p','1080p']]])];
+ const fields=[['voice',f.mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model',['ElevenLabs (default)','Gemini TTS']],...(['webtoon'].includes(f.mode)?[]:[['video','Video model',['Wan (default)','Kling','Seedance 2.5 Flash (demo)']],['direction','Cinematic direction',['AI-directed sequence (default)','Shot-by-shot controls']],['resolution','Video resolution',['480p','720p','1080p']]])];
  settings.innerHTML=fields.map(([key,name,opts])=>'<label class="cw-gen-label">'+name+'<select data-start-key="'+key+'">'+opts.map(x=>opt(x,x,f.preferences[key]||(key==='resolution'?'720p':opts[0]))).join('')+'</select></label>').join('');
- settings.querySelectorAll('select').forEach(el=>el.onchange=()=>{f.preferences[el.dataset.startKey]=el.value});
+ settings.querySelectorAll('select').forEach(el=>el.onchange=()=>{f.preferences[el.dataset.startKey]=el.value;if(el.dataset.startKey==='video'){f.ip={...choice,portrait:el.value.includes('Seedance'),assetSource:choice.assetSource||'unknown'};cwPanelSync()}});
  }
  const tab=page.querySelector('.cwWizardTab');
  tab.textContent=label+(f.step?' · '+(f.step===1?'Start Flow':'Review'):'');
@@ -3035,7 +3058,7 @@ function openPilot(advanced){
  <div id="fbRoutes"></div><small id="fbMax"></small></div>
  <div id="fbControls"><label>Preferred model<select name="first"><option value="0">Seedance 2.6 Flash</option><option value="1">Seedance 2.5 Flash</option></select></label>
  <label>Maximum credits for this clip (1–250)<input type="number" name="cap" required min="1" max="250" step="1"></label></div>
- <label>Try a scenario<select name="scenario"><option value="unavailable">Primary unavailable · no charge</option><option value="ready">Primary available</option><option value="pending">Job accepted · still running</option><option value="unknown">Timeout · charge unknown</option><option value="quality">Backup cannot use the audio</option><option value="limit">Only 100 credits left</option></select></label>
+ <label>Try a scenario<select name="scenario"><option value="unavailable">Primary unavailable · no charge</option><option value="ready">Primary available</option><option value="pending">Job accepted · still running</option><option value="unknown">Timeout · charge unknown</option><option value="privacy">Portrait rejected by provider</option><option value="quality">Backup cannot use the audio</option><option value="limit">Only 100 credits left</option></select></label>
  <output aria-live="polite" hidden></output>
  <small>Illustrative credits only. No uploads, API calls or charges. Settings apply to this demo clip in this tab.</small>
  <footer><button type="button" data-close>Close</button><button class="fbGo" type="submit">Simulate routing</button></footer></form>`;
@@ -3065,7 +3088,8 @@ function openPilot(advanced){
   e.preventDefault();sync();
   const x=scenario.value,i=prefs.first,limit=Math.min(prefs.cap,x==='limit'?100:250);
   let message='',pass=false;
-  if(x==='pending'||x==='unknown')message='Check existing job · '+(x==='pending'?'Already accepted.':'Billing unresolved.')+' Keep the reservation and reconcile before continuing. No second submission.';
+  if(x==='privacy')message='Blocked · Portrait rejected. Keep the checkpoint. No retry or automatic backup. Review reference permissions.';
+  else if(x==='pending'||x==='unknown')message='Check existing job · '+(x==='pending'?'Already accepted.':'Billing unresolved.')+' Keep the reservation and reconcile before continuing. No second submission.';
   else if(x!=='ready'&&!prefs.allow)message='Paused · Preferred model unavailable. Backup disabled. Checkpoint saved.';
   else if(x==='quality')message='Paused · Backup cannot use the approved dialogue. Voice lock preserved. No job submitted.';
   else{
