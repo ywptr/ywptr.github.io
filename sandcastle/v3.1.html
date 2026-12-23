@@ -1477,7 +1477,7 @@ function cwAssistGenPanel(){
 function v31AssistantPanel(context){
 const a=v31AssistantState(),title=context==='home'?'Your story idea':'Creative Assistant';
 const bubbles=a.messages.slice(-16).map(m=>'<div class="v31-chat-turn '+(m.role==='user'?'user':'assistant')+'"><span class="v31-chat-role">'+(m.role==='user'?'You':'Creative Assistant')+'</span>'+v31escape(m.text)+cwQaChatExtra(m)+(m.create?'<br><button class="v31-chat-route" data-action="v31-create-from-chat">Create series from this idea →</button>':'')+(m.characterCompare?'<br><button class="v31-chat-route" type="button" onclick="cwCharacterCompareOpen()">Compare character models →</button>':'')+(m.promo?'<br><button class="v31-chat-route" data-action="v31-promo-open">Open Artwork &amp; Promotion →</button>':'')+(m.space?'<br><button class="v31-chat-route" data-action="v31-chat-route" data-value="'+v31escape(m.space)+'">Open '+v31escape(context==='works'&&cwEasyIs()?cwEasyRouteLabel(m.space).replace(/^Review /,''):(V31_SPACES.find(x=>x.id===m.space)||{}).name||'Works')+' →</button>':'')+'</div>').join('');
-return '<section class="v31-assistant" aria-label="Creative Assistant chat"><div class="v31-assistant-header"><div class="row between"><strong>✦ '+title+'</strong><span class="v31-kpi">Agent · Mockup</span></div><div class="v31-muted">Project-aware guidance · Chat history in this preview</div>'+ (context==='works'?cwAssistGenHeader()+(v31init().mode==='drama'?apBtn(apGet())+crBanner():''):'')+(context==='works'&&S.persona==='creator'?'<a class="cwGuidedLink" href="creative-assistant-flow.html" target="_blank" rel="noopener">Step-by-step authoring · UX reference ↗</a>':'')+'</div><div class="v31-chat-history" id="v31-chat-history" role="log" aria-live="polite">'+bubbles+'</div>'+(context==='works'&&S.persona==='creator'?cwEpSuggestions():'')+'<div class="v31-chat-controls">'+(S.persona==='creator'&&context==='works'?'<button type="button" class="btn cwr-assistant-action" aria-haspopup="dialog" onclick="cwCharacterCompareOpen()">✦ Compare character models</button>':'')+'<label class="v31-label" for="v31-chat-input">Ask or describe your idea</label><textarea id="v31-chat-input" data-v31-chat-draft placeholder="e.g. Develop Aurora’s outfit, then prepare Episode 1…">'+v31escape(a.draft)+'</textarea><div class="v31-chat-footer"><span class="v31-muted">Enter to send · Shift+Enter newline</span><button data-action="v31-chat-send">Send ↗</button></div><div class="v31-muted" style="margin-top:6px">Demonstration only: no LLM connection or server-side chat storage.</div>'+ (cwCreditEligible()?'<div class="v31-muted" style="margin-top:8px">Image-first preparation and reusable references reduce avoidable generation. '+B('Estimate credits','navigate','sm','data-value="Plan & Billing"')+'</div>':'')+(context==='works'?cwAssistGenPanel():'')+'</div></section>';
+return '<section class="v31-assistant" aria-label="Creative Assistant chat"><div class="v31-assistant-header"><div class="row between"><strong>✦ '+title+'</strong><span class="v31-kpi">Agent · Mockup</span></div><div class="v31-muted">Project-aware guidance · Chat history in this preview</div>'+ (context==='works'?cwAssistGenHeader()+(v31init().mode==='drama'?apBtn(apGet())+crBanner():''):'')+(context==='works'&&S.persona==='creator'?'<button class="btn sm cwGuidedLink" type="button" data-action="new-series">Create new series · Guided flow</button>':'')+'</div><div class="v31-chat-history" id="v31-chat-history" role="log" aria-live="polite">'+bubbles+'</div>'+(context==='works'&&S.persona==='creator'?cwEpSuggestions():'')+'<div class="v31-chat-controls">'+(S.persona==='creator'&&context==='works'?'<button type="button" class="btn cwr-assistant-action" aria-haspopup="dialog" onclick="cwCharacterCompareOpen()">✦ Compare character models</button>':'')+'<label class="v31-label" for="v31-chat-input">Ask or describe your idea</label><textarea id="v31-chat-input" data-v31-chat-draft placeholder="e.g. Develop Aurora’s outfit, then prepare Episode 1…">'+v31escape(a.draft)+'</textarea><div class="v31-chat-footer"><span class="v31-muted">Enter to send · Shift+Enter newline</span><button data-action="v31-chat-send">Send ↗</button></div><div class="v31-muted" style="margin-top:6px">Demonstration only: no LLM connection or server-side chat storage.</div>'+ (cwCreditEligible()?'<div class="v31-muted" style="margin-top:8px">Image-first preparation and reusable references reduce avoidable generation. '+B('Estimate credits','navigate','sm','data-value="Plan & Billing"')+'</div>':'')+(context==='works'?cwAssistGenPanel():'')+'</div></section>';
 }
 function v31RouteIntent(raw){
 if(/[·] (Image references|Video reference)/i.test(raw))return 'scene';if(/[·] (Story or script|Story idea|Existing script|Use a template)/i.test(raw))return 'story';
@@ -1586,6 +1586,7 @@ function cwSeriesInfo(p){
 }
 function cwSeriesCard(p){
  const {n,next,draft,latest,format}=cwSeriesInfo(p),id=v31escape(p.id);
+ if(S.cwGuidedProjects?.[p.id])return '<article class="v31-project-card cwSeriesTile" data-series="'+id+'"><img src="'+v31escape(ASSETS[p.cover]||ASSETS.hero)+'" alt=""><div class="v31-project-card-body"><div class="row between"><span class="v31-muted">'+format+' · '+n+' episode'+(n===1?'':'s')+'</span><span class="v31-kpi">Guided draft</span></div><h3><button data-guided-resume="'+id+'">'+v31escape(p.name)+' →</button></h3><div class="v31-muted">'+(latest?'Latest · '+v31escape(latest.title):'Ready for your first episode')+'</div><button class="btn primary" data-guided-resume="'+id+'">Continue guided flow →</button></div></article>';
  return '<article class="v31-project-card cwSeriesTile" data-series="'+id+'"><img src="'+v31escape(ASSETS[p.cover]||ASSETS.hero)+'" alt=""><div class="v31-project-card-body"><div class="row between"><span class="v31-muted">'+format+' · '+n+' episode'+(n===1?'':'s')+'</span><span class="v31-kpi">'+v31escape(latest?.status||(n?'Draft':'New'))+'</span></div><h3><button data-action="v31-project-open" data-value="'+id+'">'+v31escape(p.name)+' →</button></h3><div class="v31-muted">'+(latest?'Latest · '+v31escape(latest.title):'Ready for your first episode')+'</div>'+crRow(p.id,cwProdProjectEpisodes(p).find(x=>x.id==='ep-2'))+(draft?'<button class="cwResume" data-ep-go="edit" data-ep="'+v31escape(draft.id)+'">Continue Editing · EP '+(cwProdProjectEpisodes(p).findIndex(e=>e.id===draft.id)+1)+'</button>':'')+'<div class="cwEpPair"><button data-ep-go="list">View Episodes</button><button class="cwNext" data-ep-go="next">＋ Create Episode '+next+'</button></div></div></article>'
 }
 function cwEpGo(kind,pid,eid){
@@ -2983,7 +2984,7 @@ function assistantText(raw){
 function renderAssistant(){
  const el=document.getElementById('cw-create-assistant');if(!el||!f)return;
  const a=f.chat;
- el.innerHTML='<section class="v31-assistant cw-create-chat"><div class="v31-assistant-header"><div class="row between"><strong>✦ Creative Assistant</strong><span class="v31-kpi">Preview</span></div><div id="cw-create-assistant-context" class="v31-muted"></div></div><div id="cw-create-chat-history" class="v31-chat-history" role="log" aria-live="polite">'+a.messages.slice(-14).map((m,i)=>'<div class="v31-chat-turn '+(m.role==='user'?'user':'assistant')+'"><span class="v31-chat-role">'+(m.role==='user'?'You':'Creative Assistant')+'</span>'+esc(m.text)+(m.idea?'<br><button type="button" class="v31-chat-route" data-cw-chat-apply="'+i+'" data-field="idea">Add to brief →</button>':'')+(m.title?'<br><button type="button" class="v31-chat-route" data-cw-chat-apply="'+i+'" data-field="title">Use suggested title →</button>':'')+(m.mode?'<br><button type="button" class="v31-chat-route" data-cw-chat-apply="'+i+'" data-field="mode">Use '+esc(formats.find(x=>x[0]===m.mode)?.[1]||m.mode)+' →</button>':'')+(m.route?'<br><button type="button" class="v31-chat-route" data-cw-chat-apply="'+i+'" data-field="route">Use '+esc(routes.find(x=>x[0]===m.route)?.[1]||m.route)+' →</button>':'')+'</div>').join('')+(f.kind==='series'&&!a.messages.some(m=>m.role==='user')?'<div class="cwGuidedLaunch"><strong>'+t('Try the guided authoring flow','Coba alur pembuatan cerita terpandu')+'</strong><small>'+t('Interactive UX reference with developer notes. Opens a separate demo.','Referensi UX interaktif dengan catatan developer. Membuka demo terpisah.')+'</small><div>'+[['brain',t('Brainstorm ideas','Brainstorming ide')],['idea',t('I have an idea','Saya punya ide')],['script',t('I have a script','Saya punya script')],['template',t('Start from template','Mulai dari template')]].map(x=>'<a href="creative-assistant-flow.html?start='+x[0]+'" target="_blank" rel="noopener">'+x[1]+' ↗</a>').join('')+'</div></div>':'')+'</div><div class="v31-chat-controls"><form id="cw-create-chat-form"><label for="cw-create-chat-input" class="v31-label">Ask or describe your idea</label><textarea id="cw-create-chat-input" maxlength="1500" placeholder="e.g. Saya ingin mulai dari video referensi…">'+esc(a.input)+'</textarea><div class="v31-chat-footer"><span class="v31-muted">In any language</span><button type="submit" class="next">Send ↗</button></div></form><div class="v31-muted cw-create-chat-note">Demo guidance only. No live AI or credit charge.</div></div></section>';
+ el.innerHTML='<section class="v31-assistant cw-create-chat"><div class="v31-assistant-header"><div class="row between"><strong>✦ Creative Assistant</strong><span class="v31-kpi">Preview</span></div><div id="cw-create-assistant-context" class="v31-muted"></div></div><div id="cw-create-chat-history" class="v31-chat-history" role="log" aria-live="polite">'+a.messages.slice(-14).map((m,i)=>'<div class="v31-chat-turn '+(m.role==='user'?'user':'assistant')+'"><span class="v31-chat-role">'+(m.role==='user'?'You':'Creative Assistant')+'</span>'+esc(m.text)+(m.idea?'<br><button type="button" class="v31-chat-route" data-cw-chat-apply="'+i+'" data-field="idea">Add to brief →</button>':'')+(m.title?'<br><button type="button" class="v31-chat-route" data-cw-chat-apply="'+i+'" data-field="title">Use suggested title →</button>':'')+(m.mode?'<br><button type="button" class="v31-chat-route" data-cw-chat-apply="'+i+'" data-field="mode">Use '+esc(formats.find(x=>x[0]===m.mode)?.[1]||m.mode)+' →</button>':'')+(m.route?'<br><button type="button" class="v31-chat-route" data-cw-chat-apply="'+i+'" data-field="route">Use '+esc(routes.find(x=>x[0]===m.route)?.[1]||m.route)+' →</button>':'')+'</div>').join('')+(f.kind==='series'&&!a.messages.some(m=>m.role==='user')?'<div class="cwGuidedLaunch"><strong>'+t('Try the guided authoring flow','Coba alur pembuatan cerita terpandu')+'</strong><small>'+t('Interactive guided authoring with developer notes.','Alur pembuatan cerita interaktif dengan catatan developer.')+'</small><div>'+[['brain',t('Brainstorm ideas','Brainstorming ide')],['idea',t('I have an idea','Saya punya ide')],['script',t('I have a script','Saya punya script')],['template',t('Start from template','Mulai dari template')]].map(x=>'<button type="button" class="btn" data-guided-start="'+x[0]+'">'+x[1]+' →</button>').join('')+'</div></div>':'')+'</div><div class="v31-chat-controls"><form id="cw-create-chat-form"><label for="cw-create-chat-input" class="v31-label">Ask or describe your idea</label><textarea id="cw-create-chat-input" maxlength="1500" placeholder="e.g. Saya ingin mulai dari video referensi…">'+esc(a.input)+'</textarea><div class="v31-chat-footer"><span class="v31-muted">In any language</span><button type="submit" class="next">Send ↗</button></div></form><div class="v31-muted cw-create-chat-note">Demo guidance only. No live AI or credit charge.</div></div></section>';
  syncContext();
  const input=el.querySelector('#cw-create-chat-input');
  input.oninput=e=>a.input=e.target.value;
@@ -3016,6 +3017,7 @@ function cancel(){
 }
 window.cwShowSeries=()=>{S.cwPick=false;S.cwProdFilter='all';S.page='Works';doAction('v31-project-back');window.scrollTo(0,0)};
 window.cwStartNext=()=>{const st=v31StoryState();open('episode',{title:'Episode '+(st.serial+1)})};
+ window.cwLegacyOpenSeries=opts=>open('series',opts);
 window.cwCreatePageMarkup=pageMarkup;
 window.cwCreateMount=mount;
 
@@ -3126,13 +3128,13 @@ document.addEventListener('click',e=>{
  const b=e.target.closest('[data-action="new-series"],[data-action="v31-project-create"],[data-action="v31-template-project"],[data-action="v31-create-from-chat"],[data-action="v31-create-format"],[data-action="v31-episode-guide"],.cwf-open');
  if(!b||!isCW())return;e.preventDefault();e.stopImmediatePropagation();
  const act=b.dataset.action;
- if(act==='new-series'){S.cwPick=true;navigate('Create Series');return}
+ if(act==='new-series')return window.cwGuidedOpen();
  if(b.dataset.cwfKind==='episode'||act==='v31-episode-guide')return window.cwStartNext();
- if(act==='v31-template-project'){const t=tplAt(Number(b.dataset.value));return t?open('series',{mode:tplMode(t),title:t[0],route:'template',template:Number(b.dataset.value)}):open()}
- if(act==='v31-create-format')return open('series',{mode:b.dataset.value});
- if(act==='v31-create-from-chat'){const a=v31AssistantState(),last=[...a.messages].reverse().find(x=>x.role==='user');return open('series',{idea:a.draft||last?.text||'',route:'story'})}
- if(b.dataset.cwfKind==='template')return open('series',{route:'template'});
- open();
+ if(act==='v31-template-project'){const t=tplAt(Number(b.dataset.value));if(!t)return window.cwGuidedOpen();const opts={mode:tplMode(t),title:t[0],route:'template',template:Number(b.dataset.value),start:'template'};return ['drama','webtoon'].includes(opts.mode)?window.cwGuidedOpen(opts):open('series',opts)}
+ if(act==='v31-create-format')return ['drama','webtoon'].includes(b.dataset.value)?window.cwGuidedOpen({mode:b.dataset.value}):open('series',{mode:b.dataset.value});
+ if(act==='v31-create-from-chat'){const a=v31AssistantState(),last=[...a.messages].reverse().find(x=>x.role==='user');return window.cwGuidedOpen({idea:a.draft||last?.text||'',route:'story',start:'idea'})}
+ if(b.dataset.cwfKind==='template')return window.cwGuidedOpen({route:'template',start:'template'});
+ window.cwGuidedOpen();
 },true);
 })();
 </script>
@@ -3745,4 +3747,64 @@ window.addEventListener('hashchange',link);link()
 .cwQaPreview::backdrop{background:#24143880}
 .cwQaPreview h2{margin:0;min-width:0;overflow-wrap:anywhere;font-size:20px}
 .cwQaPreview .v31-four-panel{margin:8px 0}.cwQaPreview .row{flex-wrap:wrap}
-.cwGuidedLink{display:block;color:var(--purple);font-size:12px;font-weight:650;margin-top:8px}.cwGuidedLaunch{margin:12px 0;padding:10px;background:#fff;border:1px solid var(--stroke);border-radius:10px}.cwGuidedLaunch small{display:block;color:var(--muted);margin:4px 0 8px}.cwGuidedLaunch>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.cwGuidedLaunch a{color:var(--purple);border:1px solid var(--stroke);border-radius:7px;padding:7px;text-decoration:none;font-size:12px;font-weight:600;overflow-wrap:anywhere}@media(max-width:380px){.cwGuidedLaunch>div{grid-template-columns:1fr}}</style></body></html>
+.cwGuidedLink{display:block;color:var(--purple);font-size:12px;font-weight:650;margin-top:8px}.cwGuidedLaunch{margin:12px 0;padding:10px;background:#fff;border:1px solid var(--stroke);border-radius:10px}.cwGuidedLaunch small{display:block;color:var(--muted);margin:4px 0 8px}.cwGuidedLaunch>div{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.cwGuidedLaunch a{color:var(--purple);border:1px solid var(--stroke);border-radius:7px;padding:7px;text-decoration:none;font-size:12px;font-weight:600;overflow-wrap:anywhere}@media(max-width:380px){.cwGuidedLaunch>div{grid-template-columns:1fr}}</style><style>
+#cw-guided-host{position:fixed;inset:0;width:100%;height:100%;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;border-radius:0;background:#faf8fe;z-index:10000;overflow:hidden}
+#cw-guided-host iframe{display:block;width:100%;height:100%;border:0;background:#faf8fe}
+body.cw-guided-open{overflow:hidden}
+.cwGuidedLaunch button{font-size:12px;white-space:normal}
+</style>
+<script>
+(function(){
+ 'use strict';
+ let host=null,frame=null,run=null,pending=null;
+ const channel='cw-guided-v31';
+ const cleanState=x=>JSON.parse(JSON.stringify(x));
+ function send(type,extra={}){frame?.contentWindow?.postMessage({channel,type,...extra},location.origin)}
+ function sync(state){
+  if(!run||!state||typeof state!=='object')return;
+  run.state=cleanState(state);if(!state.project)return;
+  const ps=v31ProjectIndexState();S.cwGuidedProjects??={};S.v31ProjectState??={};
+  if(!run.id){let id='new-project-'+(++ps.created);while(ps.projects.some(p=>p.id===id))id='new-project-'+(++ps.created);run.id=id;ps.projects.unshift({id,name:state.title||'Untitled series',mode:state.format==='webtoon'?'webtoon':'drama',status:'Draft',cover:'hero',summary:'Guided story · Local demo'})}
+  const id=run.id,p=ps.projects.find(x=>x.id===id);if(!p)return;
+  p.name=state.title||p.name;p.mode=state.format==='webtoon'?'webtoon':'drama';S.cwGuidedProjects[id]=cleanState(state);
+  const v=S.v31ProjectState[id]||{space:'story',panel:'space',mode:p.mode,detail:false,easyTab:'assistant',stage:0,refs:false,previous:false,version:1,results:{},prompts:{},storyboards:[],clips:[]};
+  const episodes=(state.episodes||[]).map((e,i)=>{const n=i+1,own=e.saved||{},w=e.working||{};const value={id:'ep-'+n,title:e.title||'Episode '+n,summary:own.detail||w.detail||'',dialogue:own.script||w.script||'',revision:Math.max(1,e.revision||0),status:'Draft',continuity:own.continuity||w.continuity||''};if(e.saved)value.qaSaved={title:value.title,summary:own.detail||'',dialogue:own.script||'',revision:value.revision};return value});
+  v.storyFlow={preset:'',premise:state.idea||'',objective:state.direction?.text||'',selected:episodes[state.episode||0]?.id||null,serial:episodes.length,episodes};
+  v.episodePlans={};(state.episodes||[]).forEach((e,i)=>{if(e.prep)v.episodePlans['ep-'+(i+1)]={episodeRevision:e.prep.source,storyboards:[{name:'Storyboard 1',prompt:e.prep.text}],revision:e.prep.rev}});
+  v.assistant={draft:state.unsent||'',messages:(state.chat||[]).map(m=>({role:m.role,text:m.text}))};v.guidedLocal=cleanState(state);S.v31ProjectState[id]=v;
+  if(ps.active===id)S.v31=v;
+ }
+ function close(state,legacy=false){
+  if(!run)return;sync(state||run.state);const r=run,ps=v31ProjectIndexState();const result=r.state;
+  if(!r.id&&!legacy)pending=result?cleanState(result):null;
+  if(r.id)pending=null;
+  if(host?.open)host.close();host?.remove();host=null;frame=null;run=null;
+  document.body.classList.remove('cw-guided-open');document.getElementById('root')?.removeAttribute('inert');
+  if(location.hash==='#create-series')history.replaceState(history.state,'',location.pathname+location.search+(r.returnHash||''));
+  if(r.id){if(ps.active&&S.v31)S.v31ProjectState[ps.active]=S.v31;ps.active=null;S.page='Works';S.drawer=false;S.modal='';render();window.scrollTo(0,0);notify('Guided series saved in this mockup. Continue from My Series.')}
+  else if(legacy){const o=r.options||{},mode=result?.format==='webtoon'?'webtoon':'drama';window.cwLegacyOpenSeries({...o,mode,title:result?.title||o.title||'',idea:result?.idea||o.idea||'',route:o.route||'story'})}
+  else {S.page=r.returnPage==='Create Series'?'Home':r.returnPage||'Home';S.drawer=false;S.modal='';render();window.scrollTo(0,0)}
+ }
+ window.cwGuidedOpen=function(options={},id=null){
+  if(frame)return;
+  const state=id?S.cwGuidedProjects?.[id]:(Object.keys(options).length?null:pending);
+  if(id&&!state)return;
+  run={id,options,state:state||null,ready:false,returnPage:S.page,returnHash:location.hash==='#create-series'?'':location.hash};
+  if(id)pending=null;
+  S.drawer=false;S.modal='';S.cwPick=false;
+  host=document.createElement('dialog');host.id='cw-guided-host';host.setAttribute('aria-label','Create Series — Creative Assistant');
+  frame=document.createElement('iframe');frame.title='CastleWorld Studio — Guided authoring';frame.src='creative-assistant-flow.html?embedded=1';host.append(frame);
+  document.body.append(host);document.body.classList.add('cw-guided-open');document.getElementById('root')?.setAttribute('inert','');host.showModal();
+  host.addEventListener('cancel',e=>{e.preventDefault();send('request-exit')});
+  if(location.hash!=='#create-series')history.replaceState(history.state,'',location.pathname+location.search+'#create-series');
+ };
+ window.addEventListener('message',e=>{
+  if(!frame||e.source!==frame.contentWindow||e.origin!==location.origin||e.data?.channel!==channel||!run)return;
+  const d=e.data;if(d.type==='ready'){run.ready=true;send('init',{options:run.options,state:run.state})}
+  else if(run.ready&&d.type==='state')sync(d.state);
+  else if(run.ready&&d.type==='exit')close(d.state);
+  else if(run.ready&&d.type==='legacy'&&!run.id)close(d.state,true);
+ });
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-guided-resume],[data-guided-start]');if(!b||S.persona!=='creator')return;e.preventDefault();e.stopImmediatePropagation();if(b.dataset.guidedResume)window.cwGuidedOpen({},b.dataset.guidedResume);else window.cwGuidedOpen({start:b.dataset.guidedStart})},true);
+})();
+</script></body></html>
