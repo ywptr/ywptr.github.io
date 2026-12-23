@@ -536,7 +536,7 @@ function ipOpen(initial,advanced,save){
  };
  d.onclose=()=>d.remove();paint();d.showModal()
 }
-document.addEventListener('click',e=>{if(e.target.closest('.cw-gen-panel .ipLaunch:not(.lsOpen)'))ipOpen(ipGet(),!!v31init().detail,ipSave)});
+document.addEventListener('click',e=>{if(e.target.closest('.cw-gen-panel .ipLaunch:not(.lsOpen):not(.repairOpen)'))ipOpen(ipGet(),!!v31init().detail,ipSave)});
 function lsRead(){return v31init().syncPicks?.[cwProdScope().episode||'_']||{use:false,n:2,test:'pending',pick:'auto'}}
 function lsRoute(p,adv){
  const match=p.test==='dual'||p.test==='single'&&p.n===1;
@@ -544,6 +544,74 @@ function lsRoute(p,adv){
  const ok=match&&model==='Demo A';
  return {ok,model,reason:ok?'Direct WAV input · '+(p.n===2?'Mapped speaker turns':'One speaker')+' · No extra sync fee':model==='Demo B'?'Generates new speech only.':model==='Demo C'?'Requires a separate paid lip-sync pass.':p.test==='single'?'Only one speaker is supported. Two faces need verified speaker mapping.':'Direct audio and speaker mapping are unverified.'}
 }
+function repairKey(){return cwProdScope().episode||'_'}
+function repairRead(){return v31init().repairPlans?.[repairKey()]}
+function repairEntry(){
+ const r=repairRead();
+ return '<button type="button" class="ipLaunch repairOpen" aria-haspopup="dialog">Review before regenerating ›<small>'+ (r?'Saved plan · '+r.summary:'Character model & local fixes')+' · Demo</small></button>'
+}
+function repairOpen(adv){
+ document.querySelector('#repairDialog')?.close();
+ const key=repairKey(),p={issue:'identity',model:'origin',method:'auto',result:'pending',...repairRead()};
+ const d=document.createElement('dialog');d.id='repairDialog';d.setAttribute('aria-labelledby','repairTitle');
+ d.innerHTML=`<style>
+ #repairDialog{width:min(570px,94vw);box-sizing:border-box;border:none;border-radius:20px;background:white;color:#302340;padding:clamp(15px,4vw,26px);max-height:91dvh;overflow:auto;font:14px/1.48 system-ui;box-shadow:0 20px 88px #170e3844}
+ #repairDialog::backdrop{background:#1b0d36a3}
+ #repairDialog header,#repairDialog footer,#repairDialog .rpTabs{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+ #repairDialog button,#repairDialog select{border:1px solid #d9cfe7;background:white;color:#412661;border-radius:9px;padding:9px 11px;font:600 13px/1.4 system-ui;cursor:pointer}
+ #repairDialog button[aria-pressed=true],#repairDialog .rpSave{background:#7033ae;border-color:#7033ae;color:#fff}
+ #repairDialog h2{font-size:21px;letter-spacing:-.5px;line-height:1.25;margin:17px 0 5px}
+ #repairDialog label{font-weight:600;display:block;margin:12px 0}
+ #repairDialog select{display:block;width:100%;font-weight:400;margin-top:5px;min-width:0}
+ #repairDialog small{display:block;color:#685976;font-size:12px;margin:6px 0}
+ #repairDialog article,#repairDialog output{display:block;padding:13px 14px;border-radius:12px;margin:12px 0;background:#f5f1fc;overflow-wrap:anywhere}
+ #repairDialog output{background:#e6f5ef;color:#154f40}
+ #repairDialog output.warn{background:#fff1da;color:#744209}
+ #repairDialog [hidden]{display:none}
+ #repairDialog footer{margin-top:14px}
+ </style>
+ <header><b>✦ AI Director</b><div class="rpTabs"><button id="rpEasy">Easy</button><button id="rpAdv">Advanced</button></div></header>
+ <h2 id="repairTitle">Review before regenerating</h2>
+ <small>Naomi &amp; Ethan · EP02 example · Simulation only</small>
+ <label>What needs attention?<select id="rpIssue"><option value="identity">Ethan looks different under the umbrella</option><option value="detail">Soft detail or low contrast</option><option value="sync">Dialogue drifts out of sync</option><option value="bag">Backpack in the wrong place</option></select></label>
+ <article><b id="rpAction"></b><div id="rpReason"></div><small id="rpInfo"></small></article>
+ <section id="rpSettings">
+ <label id="rpModelLabel">Model for Ethan’s scene only<select id="rpModel"><option value="origin">Qwen Image 3.0 Pro · Original character</option><option value="alt">Gemini Nano Banana 3 · Wardrobe</option></select></label>
+ <label id="rpMethodLabel">Local timing test<select id="rpMethod"><option value="auto">Diagnose before adjusting</option><option value="offset">Shift picture only · constant lag</option><option value="segment">Retime selected frames · local drift</option><option value="cut">Use an existing reaction or insert</option></select></label>
+ <small id="rpEvidence"></small></section>
+ <label>Simulate local review<select id="rpResult"><option value="pending">Awaiting comparison</option><option value="pass">Usable after local review</option><option value="partial">Only part is usable</option><option value="fail">Issue remains</option></select></label>
+ <output aria-live="polite"></output>
+ <small>Local review · 0 provider credits. Examples use demo rates. No upload, generation or approval. Originals stay unchanged.</small>
+ <footer><button id="rpCancel">Cancel</button><button class="rpSave">Save review plan</button></footer>`;
+ document.body.append(d);
+ const el=s=>d.querySelector(s);
+ function draw(){
+ const image=['identity','detail'].includes(p.issue),sync=p.issue==='sync',model=ipPool[adv&&p.model==='alt'?0:1];
+ const [action,reason,info,more]={
+ identity:['Compare the face first','Check the approved portrait against the umbrella frame at the same size. Sharpening cannot fix a different face.','Try Qwen Image 3.0 Pro first if a new image is needed. It made Ethan’s approved portrait.','QwenCloud · qwen-image-3.0-pro · CH-002-REF-001_v001. Use IMG-02 for clothing and IMG-04 v003 for direction toward the entrance. Keep Naomi unchanged.'],
+ detail:['Improve the existing frame','Try gentle contrast and sharpening on a copy. Check skin, glasses, rain and edges before keeping it.','No face reconstruction. Keep the original proportions.','Compare at matching scale. Reject halos, noise or changed facial geometry. Only revisit the image model if the copy cannot be used.'],
+ sync:['Keep the ElevenLabs recording','Check the picture near “Kita?” against the original WAV. Adjust only the affected frames if the motion stays natural.','HappyWan followed the speaker order. Exact sync still needs review.','R4 · 4.4–5.6 s. Compare at normal speed. Keep Velora and Rafandra locked and the 7–10 s pause intact. Duration alone does not prove drift.'],
+ bag:['Check framing and continuity','Try a modest crop or an existing cutaway. Keep the full shot if cropping damages the composition.','Backpack worn outdoors → on the floor beside Ethan indoors.','Compare with IMG-06. Check resolution, eyelines and the tote beside Naomi. Never change the permanent wardrobe record.']
+ }[p.issue];
+ el('#rpEasy').setAttribute('aria-pressed',!adv);el('#rpAdv').setAttribute('aria-pressed',adv);
+ el('#rpAction').textContent=action;el('#rpReason').textContent=reason;el('#rpInfo').textContent=info;
+ el('#rpSettings').hidden=!adv;el('#rpModelLabel').hidden=!image;el('#rpMethodLabel').hidden=!sync;
+ el('#rpEvidence').textContent=more+(image?' Candidate only · '+model[0]+' · '+model[1]+' cr/image. The original model stays on record.':'');
+ for(const [id,k] of [['Issue','issue'],['Model','model'],['Result','result'],['Method','method']])el('#rp'+id).value=p[k];
+ const retry=p.result==='fail',out=el('output');
+ out.className=retry?'warn':'';
+ p.summary=({pending:'Review pending',pass:'Reuse candidate',partial:'Partial reuse',fail:'Quote needed'})[p.result]+' · '+(image?model[0]:sync?'Dialogue':'Continuity');
+ out.textContent=({pending:'Review the original and candidate side by side before deciding. Regeneration is on hold.',pass:'Keep the reviewed version for approval. No new generation needed.',partial:'Keep usable sections. Flag only the remaining area or time range for review.',fail:image?'Proposed replacement · '+model[0]+' · '+model[1]+' demo credits for one image. Check the budget and approve a new quote first.':'Keep usable shots. Request a separate estimate only for the unresolved segment. No video retry scheduled.'})[p.result]
+ }
+ el('#rpEasy').onclick=()=>{adv=false;draw()};el('#rpAdv').onclick=()=>{adv=true;draw()};
+ for(const [id,k] of [['Issue','issue'],['Model','model'],['Result','result'],['Method','method']])el('#rp'+id).onchange=e=>{p[k]=e.target.value;if(k!=='result')p.result='pending';draw()};
+ el('#rpCancel').onclick=()=>d.close();
+ el('.rpSave').onclick=()=>{(v31init().repairPlans??={})[key]={...p};d.close();cwAssistGenMode(adv)};
+ d.onclose=()=>d.remove();draw();d.showModal()
+}
+document.addEventListener('click',e=>{if(e.target.closest('.repairOpen'))repairOpen(!!v31init().detail)});
+function repairLink(){if(!/^#repair-first-(easy|advanced)$/.test(location.hash))return;if(S.persona!=='creator')choosePersona('creator');cwEpGo('edit','project-aurora','ep-2');repairOpen(location.hash.endsWith('advanced'))}
+
 function lsEntry(adv){
  const p=lsRead(),r=lsRoute(p,adv);
  return '<button type="button" class="ipLaunch lsOpen" aria-haspopup="dialog">Existing audio · Direct lip-sync ›<small>'+(p.use?(r.ok?r.model+' · WAV locked':'Review required'):'Check models before generation')+' · Demo</small></button>'
@@ -571,7 +639,7 @@ function lsOpen(adv,example=false){
  <div id="lsCompare"><label>Video model<select id="lsPick"><option value="auto">AI Director · Best compatible</option><option>Demo A</option><option>Demo B</option><option>Demo C</option></select></label>
  <small>Demo A · Direct audio when verified<br>Demo B · Text to speech only<br>Demo C · Separate paid sync required</small></div>
  <output aria-live="polite"></output>
- <small>HappyWan / Wan and Kling await endpoint checks. Examples simulate capabilities only. No files sent or credits used.</small></div>
+ <small>HappyWan R4 followed both speakers but timing drift remains. Wan and Kling still need separate checks. Examples simulate capabilities only. No files sent or credits used.</small></div>
  <footer><button data-cancel>Cancel</button><button data-apply></button></footer>`;
  document.body.append(d);
  const el=x=>d.querySelector(x);
@@ -1139,7 +1207,7 @@ function cwAssistGenConfirm(){
 function cwAssistGenPanel(){
  const g=cwAssistGenState(),adv=v31init().detail,q=g.quote&&g.quote.adv===!!adv?g.quote:null,r=g.last;
  let h='<section class="cw-gen-panel" aria-label="Generation review"><div class="row between"><strong>Generate media</strong><span class="v31-muted">Demo credits: '+g.balance.toLocaleString()+'</span></div>';
- h+=ipEntry(ipGet(),adv);const syncOn=v31init().mode!=='webtoon'&&lsRead().use;if(v31init().mode!=='webtoon')h+=lsEntry(adv);
+ h+=ipEntry(ipGet(),adv)+repairEntry();const syncOn=v31init().mode!=='webtoon'&&lsRead().use;if(v31init().mode!=='webtoon')h+=lsEntry(adv);
  if(adv)h+='<div class="cw-gen-grid">'+(syncOn?'<small>Model and voice managed by Direct lip-sync</small>':cwAssistGenSelect('Video model','video',['Wan (default)','Kling','Seedance 2.5 Flash (demo)'])+cwAssistGenSelect(v31init().mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model','voice',['ElevenLabs (default)','Gemini TTS']))+cwAssistGenSelect('Video resolution','resolution',['480p','720p','1080p'])+cwAssistGenSelect('Cinematic direction','direction',['AI-directed sequence (default)','Shot-by-shot controls'])+'</div><div class="v31-muted">Overrides apply to matching tasks only. Seedance is planned, not a connected provider.</div>';
  else h+='<div class="v31-muted">AI plans coherent scenes and flexible camera motion while preserving approved characters, story, and references. Chooses the required images, motion, voice and assembly.</div>';
  if(v31init().mode==='drama')h+=cwFbEntry(adv);
@@ -3305,4 +3373,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fb-open]')
 function link(){if(/^#fallback-(easy|advanced)$/.test(location.hash))openPilot(location.hash.endsWith('advanced'))}
 window.addEventListener('hashchange',link);link()
 })();
-</script><script>window.addEventListener('hashchange',ipLink);ipLink();window.addEventListener('hashchange',lsLink);lsLink()</script></body></html>
+</script><script>window.addEventListener('hashchange',ipLink);ipLink();window.addEventListener('hashchange',lsLink);lsLink();window.addEventListener('hashchange',repairLink);repairLink()</script></body></html>
