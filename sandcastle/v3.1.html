@@ -3793,7 +3793,7 @@ body.cw-guided-open{overflow:hidden}
   if(id)pending=null;
   S.drawer=false;S.modal='';S.cwPick=false;
   host=document.createElement('dialog');host.id='cw-guided-host';host.setAttribute('aria-label','Create Series — Creative Assistant');
-  frame=document.createElement('iframe');frame.title='CastleWorld Studio — Guided authoring';frame.src='creative-assistant-flow.html?embedded=1&v=a5f03492';host.append(frame);
+  frame=document.createElement('iframe');frame.title='CastleWorld Studio — Guided authoring';frame.src='creative-assistant-flow.html?embedded=1&v=168d50a3';host.append(frame);
   document.body.append(host);document.body.classList.add('cw-guided-open');document.getElementById('root')?.setAttribute('inert','');host.showModal();
   host.addEventListener('cancel',e=>{e.preventDefault();send('request-exit')});
   if(location.hash!=='#create-series')history.replaceState(history.state,'',location.pathname+location.search+'#create-series');
