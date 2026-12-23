@@ -536,7 +536,7 @@ function ipOpen(initial,advanced,save){
  };
  d.onclose=()=>d.remove();paint();d.showModal()
 }
-document.addEventListener('click',e=>{if(e.target.closest('.cw-gen-panel .ipLaunch:not(.lsOpen):not(.repairOpen)'))ipOpen(ipGet(),!!v31init().detail,ipSave)});
+document.addEventListener('click',e=>{if(e.target.closest('.cw-gen-panel .ipLaunch:not(.lsOpen):not(.repairOpen):not(.wanOpen)'))ipOpen(ipGet(),!!v31init().detail,ipSave)});
 function lsRead(){return v31init().syncPicks?.[cwProdScope().episode||'_']||{use:false,n:2,test:'pending',pick:'auto'}}
 function lsRoute(p,adv){
  const match=p.test==='dual'||p.test==='single'&&p.n===1;
@@ -546,6 +546,71 @@ function lsRoute(p,adv){
 }
 function repairKey(){return cwProdScope().episode||'_'}
 function repairRead(){return v31init().repairPlans?.[repairKey()]}
+function wanPlanRead(){return v31init().wanPlans?.[repairKey()]}
+function wanEntry(){
+ const p=wanPlanRead();
+ return '<button type="button" class="ipLaunch wanOpen" aria-haspopup="dialog">Wan 3.0 · Plan smoother transitions ›<small>'+(p?p.summary+' · Review only':'AI Director · Up to 30 s per sequence')+' · Demo</small></button>'
+}
+function wanOpen(advanced){
+ document.querySelector('#wanPlanner')?.close();
+ const key=repairKey(),p={scene:'walk',cap:30,clip:0,camera:'auto',...wanPlanRead()};
+ const d=document.createElement('dialog');d.id='wanPlanner';d.setAttribute('aria-labelledby','wpTitle');
+ d.innerHTML=`<style>
+ #wanPlanner{box-sizing:border-box;width:min(570px,95vw);max-height:92dvh;padding:clamp(15px,4vw,25px);border:0;border-radius:20px;background:white;color:#312345;box-shadow:0 24px 88px #21143d44;font:14px/1.48 system-ui;overflow:auto}
+ #wanPlanner::backdrop{background:#170b31a3}
+ #wanPlanner header,#wanPlanner footer,#wanPlanner .wpRow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+ #wanPlanner button,#wanPlanner select{font:600 13px system-ui;line-height:1.5;border-radius:9px;border:1px solid #dacfe9;background:white;color:#48246c;padding:8px 11px;cursor:pointer}
+ #wanPlanner button[aria-pressed=true],#wanPlanner #wpSave{background:#702bb6;color:white;border-color:#702bb6}
+ #wanPlanner h2{font-size:22px;letter-spacing:-.6px;margin:14px 0 2px}
+ #wanPlanner small{display:block;font-size:12px;color:#665679;margin:6px 0}
+ #wanPlanner label{font-weight:600;display:block;margin:10px 0;min-width:0}
+ #wanPlanner select{width:100%;display:block;font-weight:400;margin-top:4px;box-sizing:border-box}
+ #wanPlanner .wpGrid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+ #wanPlanner .wpGrid label{margin:0}
+ #wanPlanner article{padding:14px;background:#f6f2fe;border-radius:14px;margin:12px 0}
+ #wanPlanner #wpTrack{display:flex;gap:3px;margin:12px 0}
+ #wanPlanner #wpTrack b{display:grid;place-items:center;min-width:0;border-radius:6px;color:white;background:#6132aa;padding:9px 0;font-size:12px}
+ #wanPlanner #wpTrack b:nth-child(even){background:#276667}
+ #wanPlanner output{display:block;border-left:3px solid #c4872d;padding:6px 10px;background:#fffaed;color:#694712;font-size:13px}
+ #wanPlanner footer{margin-top:14px}
+ #wanPlanner [hidden]{display:none}
+ </style>
+ <header><b>✦ AI Director</b><div class="wpRow"><button id="wpEasy">Easy</button><button id="wpAdv">Advanced</button></div></header>
+ <h2 id="wpTitle">Wan 3.0 sequence planner</h2>
+ <small>Naomi &amp; Ethan · Storyboard simulation · R6 review pending</small>
+ <label>Example scene<select id="wpScene"><option value="walk">Rainy arrival · 30 s visual study</option><option value="pilot">EP02 pilot · 13.560 s dialogue</option><option value="talk">Long conversation · 30 s of audio</option></select></label>
+ <section id="wpControls"><small>QwenCloud · wan3.0-video · Reference mode · 720p · 9:16</small>
+ <div class="wpGrid"><label>Sequence limit<select id="wpCap"><option>15</option><option>20</option><option>25</option><option>30</option></select></label>
+ <label>Video input<select id="wpClip"><option value="0">None</option><option value="5">5 s per call</option><option value="10">10 s per call</option><option value="15">15 s per call</option></select></label></div>
+ <label>Camera direction<select id="wpCamera"><option value="auto">AI chooses framing and shot changes</option><option value="take">Prefer a continuous take</option><option value="cuts">Allow cuts on action or reaction</option></select></label>
+ <small>Each call allows 30 s combined input video and output. Reference audio is limited to 15 s total. Use reference images with audio, without first or last frame controls.</small></section>
+ <article aria-live="polite"><div class="wpRow"><strong id="wpCalls"></strong><span id="wpJoins"></span></div><div id="wpTrack"></div><div id="wpReason"></div><small id="wpStats"></small></article>
+ <output id="wpNote"></output>
+ <small>Plan only. No upload, charge or change to the approved edit. Longer takes still need motion and identity review.</small>
+ <footer><button id="wpCancel">Cancel</button><button id="wpSave">Save review plan</button></footer>`;
+ document.body.append(d);const el=x=>d.querySelector('#wp'+x);
+ function draw(){
+ el('Easy').setAttribute('aria-pressed',!advanced);el('Adv').setAttribute('aria-pressed',advanced);el('Controls').hidden=!advanced;
+ for(const [id,k] of [['Scene','scene'],['Cap','cap'],['Clip','clip'],['Camera','camera']])el(id).value=p[k];
+ const visual=p.scene==='walk',pilot=p.scene==='pilot',clip=advanced?p.clip:0,limit=Math.min(advanced?p.cap:30,30-clip,visual?30:15);
+ const parts=pilot?[14]:limit>=30?[30]:limit>=20?[20,10]:[15,15];
+ const n=parts.length,joins=n-1;
+ p.summary=parts.join(' + ')+' s · '+(visual?'Arrival':pilot?'Pilot':'Dialogue');
+ el('Calls').textContent=n+' generation'+(n===1?'':'s')+' · '+(pilot?14:30)+' s';
+ el('Joins').textContent=joins+' external join'+(joins===1?'':'s');
+ el('Track').innerHTML=parts.map(t=>'<b style="flex:'+t+'">'+t+' s</b>').join('');
+ el('Reason').textContent=visual?(joins?'Cut on a step under the awning. Match walking direction, umbrella position and rain across the join.':'Keep the approach, shared umbrella and turn toward the doorway together. The camera can follow the action without restarting.') :pilot?'Keep both speakers and the laptop pause together. Use the approved WAV unchanged and trim the 0.440 s tail in the edit.':'Split at the example pause at 15 s. Keep each reply intact and the original recording continuous across the edit.';
+ el('Stats').textContent='Output limit for this plan · '+limit+' s per call'+(clip?' · '+(n*clip)+' s total input video':'')+(advanced?' · '+el('Camera').selectedOptions[0].textContent:'');
+ el('Note').textContent=visual?'Illustrative timing only. Keep the backpack on Ethan outdoors and beside his chair indoors. Review the doorway transition.':'Reference audio · 15 s maximum per call. Check speaker turns and lip-sync against the ElevenLabs master before reusing footage. Direct sync remains unverified.';
+ }
+ d.onchange=()=>{p.scene=el('Scene').value;p.cap=+el('Cap').value;p.clip=+el('Clip').value;p.camera=el('Camera').value;draw()};
+ el('Easy').onclick=()=>{advanced=false;draw()};el('Adv').onclick=()=>{advanced=true;draw()};
+ el('Cancel').onclick=()=>d.close();el('Save').onclick=()=>{(v31init().wanPlans??={})[key]={...p,advanced};d.close();cwAssistGenMode(advanced)};
+ d.onclose=()=>d.remove();draw();d.showModal()
+}
+document.addEventListener('click',e=>{if(e.target.closest('.wanOpen'))wanOpen(!!v31init().detail)});
+function wanLink(){if(!/^#wan30-(easy|advanced)$/.test(location.hash))return;if(S.persona!=='creator')choosePersona('creator');cwEpGo('edit','project-aurora','ep-2');wanOpen(location.hash.endsWith('advanced'))}
+
 function repairEntry(){
  const r=repairRead();
  return '<button type="button" class="ipLaunch repairOpen" aria-haspopup="dialog">Review before regenerating ›<small>'+ (r?'Saved plan · '+r.summary:'Character model & local fixes')+' · Demo</small></button>'
@@ -639,7 +704,7 @@ function lsOpen(adv,example=false){
  <div id="lsCompare"><label>Video model<select id="lsPick"><option value="auto">AI Director · Best compatible</option><option>Demo A</option><option>Demo B</option><option>Demo C</option></select></label>
  <small>Demo A · Direct audio when verified<br>Demo B · Text to speech only<br>Demo C · Separate paid sync required</small></div>
  <output aria-live="polite"></output>
- <small>HappyWan R4 followed both speakers but timing drift remains. Wan and Kling still need separate checks. Examples simulate capabilities only. No files sent or credits used.</small></div>
+ <small>HappyWan R4 followed both speakers but timing drift remains. Wan 3.0 R6 pending. Kling needs a separate check. Examples simulate capabilities only. No files sent or credits used.</small></div>
  <footer><button data-cancel>Cancel</button><button data-apply></button></footer>`;
  document.body.append(d);
  const el=x=>d.querySelector(x);
@@ -1068,6 +1133,7 @@ function cwAssistGenMode(advanced){
   const v=v31init(),g=cwAssistGenState();v.detail=advanced;v.easyEdit=null;if(!advanced&&!v.easyTab)v.easyTab='assistant';g.quote=null;g.error='';render();
 }
 function cwAssistGenChange(key,value){
+  if(key==='video'&&value==='Wan 3.0 · Plan only'){render();wanOpen(true);return}
   const g=cwAssistGenState();g[key]=value;g.quote=null;g.error='';
   if(key==='video'){const p=ipGet();ipSave({...p,portrait:value.includes('Seedance'),assetSource:p.assetSource||'unknown'});return}render();
 }
@@ -1207,8 +1273,8 @@ function cwAssistGenConfirm(){
 function cwAssistGenPanel(){
  const g=cwAssistGenState(),adv=v31init().detail,q=g.quote&&g.quote.adv===!!adv?g.quote:null,r=g.last;
  let h='<section class="cw-gen-panel" aria-label="Generation review"><div class="row between"><strong>Generate media</strong><span class="v31-muted">Demo credits: '+g.balance.toLocaleString()+'</span></div>';
- h+=ipEntry(ipGet(),adv)+repairEntry();const syncOn=v31init().mode!=='webtoon'&&lsRead().use;if(v31init().mode!=='webtoon')h+=lsEntry(adv);
- if(adv)h+='<div class="cw-gen-grid">'+(syncOn?'<small>Model and voice managed by Direct lip-sync</small>':cwAssistGenSelect('Video model','video',['Wan (default)','Kling','Seedance 2.5 Flash (demo)'])+cwAssistGenSelect(v31init().mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model','voice',['ElevenLabs (default)','Gemini TTS']))+cwAssistGenSelect('Video resolution','resolution',['480p','720p','1080p'])+cwAssistGenSelect('Cinematic direction','direction',['AI-directed sequence (default)','Shot-by-shot controls'])+'</div><div class="v31-muted">Overrides apply to matching tasks only. Seedance is planned, not a connected provider.</div>';
+ h+=ipEntry(ipGet(),adv)+repairEntry();const syncOn=v31init().mode!=='webtoon'&&lsRead().use;if(v31init().mode!=='webtoon')h+=wanEntry()+lsEntry(adv);
+ if(adv)h+='<div class="cw-gen-grid">'+(syncOn?'<small>Model and voice managed by Direct lip-sync</small>':cwAssistGenSelect('Video model','video',['Wan (default)','Wan 3.0 · Plan only','Kling','Seedance 2.5 Flash (demo)'])+cwAssistGenSelect(v31init().mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model','voice',['ElevenLabs (default)','Gemini TTS']))+cwAssistGenSelect('Video resolution','resolution',['480p','720p','1080p'])+cwAssistGenSelect('Cinematic direction','direction',['AI-directed sequence (default)','Shot-by-shot controls'])+'</div><div class="v31-muted">Overrides apply to matching tasks only. Seedance is planned, not a connected provider.</div>';
  else h+='<div class="v31-muted">AI plans coherent scenes and flexible camera motion while preserving approved characters, story, and references. Chooses the required images, motion, voice and assembly.</div>';
  if(v31init().mode==='drama')h+=cwFbEntry(adv);
  if(g.error)h+='<p role="alert" class="cw-gen-error">'+v31escape(g.error)+'</p>';
@@ -3373,4 +3439,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fb-open]')
 function link(){if(/^#fallback-(easy|advanced)$/.test(location.hash))openPilot(location.hash.endsWith('advanced'))}
 window.addEventListener('hashchange',link);link()
 })();
-</script><script>window.addEventListener('hashchange',ipLink);ipLink();window.addEventListener('hashchange',lsLink);lsLink();window.addEventListener('hashchange',repairLink);repairLink()</script></body></html>
+</script><script>window.addEventListener('hashchange',ipLink);ipLink();window.addEventListener('hashchange',lsLink);lsLink();window.addEventListener('hashchange',repairLink);repairLink();window.addEventListener('hashchange',wanLink);wanLink()</script></body></html>
