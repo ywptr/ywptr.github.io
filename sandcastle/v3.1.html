@@ -1476,7 +1476,7 @@ function cwAssistGenPanel(){
 
 function v31AssistantPanel(context){
 const a=v31AssistantState(),title=context==='home'?'Your story idea':'Creative Assistant';
-const bubbles=a.messages.slice(-16).map(m=>'<div class="v31-chat-turn '+(m.role==='user'?'user':'assistant')+'"><span class="v31-chat-role">'+(m.role==='user'?'You':'Creative Assistant')+'</span>'+v31escape(m.text)+(m.create?'<br><button class="v31-chat-route" data-action="v31-create-from-chat">Create series from this idea →</button>':'')+(m.characterCompare?'<br><button class="v31-chat-route" type="button" onclick="cwCharacterCompareOpen()">Compare character models →</button>':'')+(m.promo?'<br><button class="v31-chat-route" data-action="v31-promo-open">Open Artwork &amp; Promotion →</button>':'')+(m.space?'<br><button class="v31-chat-route" data-action="v31-chat-route" data-value="'+v31escape(m.space)+'">Open '+v31escape(context==='works'&&cwEasyIs()?cwEasyRouteLabel(m.space).replace(/^Review /,''):(V31_SPACES.find(x=>x.id===m.space)||{}).name||'Works')+' →</button>':'')+'</div>').join('');
+const bubbles=a.messages.slice(-16).map(m=>'<div class="v31-chat-turn '+(m.role==='user'?'user':'assistant')+'"><span class="v31-chat-role">'+(m.role==='user'?'You':'Creative Assistant')+'</span>'+v31escape(m.text)+cwQaChatExtra(m)+(m.create?'<br><button class="v31-chat-route" data-action="v31-create-from-chat">Create series from this idea →</button>':'')+(m.characterCompare?'<br><button class="v31-chat-route" type="button" onclick="cwCharacterCompareOpen()">Compare character models →</button>':'')+(m.promo?'<br><button class="v31-chat-route" data-action="v31-promo-open">Open Artwork &amp; Promotion →</button>':'')+(m.space?'<br><button class="v31-chat-route" data-action="v31-chat-route" data-value="'+v31escape(m.space)+'">Open '+v31escape(context==='works'&&cwEasyIs()?cwEasyRouteLabel(m.space).replace(/^Review /,''):(V31_SPACES.find(x=>x.id===m.space)||{}).name||'Works')+' →</button>':'')+'</div>').join('');
 return '<section class="v31-assistant" aria-label="Creative Assistant chat"><div class="v31-assistant-header"><div class="row between"><strong>✦ '+title+'</strong><span class="v31-kpi">Agent · Mockup</span></div><div class="v31-muted">Project-aware guidance · Chat history in this preview</div>'+ (context==='works'?cwAssistGenHeader()+(v31init().mode==='drama'?apBtn(apGet())+crBanner():''):'')+'</div><div class="v31-chat-history" id="v31-chat-history" role="log" aria-live="polite">'+bubbles+'</div>'+(context==='works'&&S.persona==='creator'?cwEpSuggestions():'')+'<div class="v31-chat-controls">'+(S.persona==='creator'&&context==='works'?'<button type="button" class="btn cwr-assistant-action" aria-haspopup="dialog" onclick="cwCharacterCompareOpen()">✦ Compare character models</button>':'')+'<label class="v31-label" for="v31-chat-input">Ask or describe your idea</label><textarea id="v31-chat-input" data-v31-chat-draft placeholder="e.g. Develop Aurora’s outfit, then prepare Episode 1…">'+v31escape(a.draft)+'</textarea><div class="v31-chat-footer"><span class="v31-muted">Enter to send · Shift+Enter newline</span><button data-action="v31-chat-send">Send ↗</button></div><div class="v31-muted" style="margin-top:6px">Demonstration only: no LLM connection or server-side chat storage.</div>'+ (cwCreditEligible()?'<div class="v31-muted" style="margin-top:8px">Image-first preparation and reusable references reduce avoidable generation. '+B('Estimate credits','navigate','sm','data-value="Plan & Billing"')+'</div>':'')+(context==='works'?cwAssistGenPanel():'')+'</div></section>';
 }
 function v31RouteIntent(raw){
@@ -1494,6 +1494,7 @@ return 'story';
 }
 function v31SendChat(){
 const a=v31AssistantState(),raw=a.draft.trim();if(!raw)return;
+if(S.persona==='creator'&&S.page==='Works'&&v31ProjectIndexState().active&&cwQaRouteScript(raw))return;
 if(S.persona==='creator'&&S.page==='Works'&&/\b(character|karakter|cast)\b/i.test(raw)&&/\b(compare|bandingkan|multi.model|beberapa model|different models|model comparison)\b/i.test(raw)){a.messages.push({role:'user',text:raw.slice(0,2500)},{role:'assistant',text:'I can compare character anchors from multiple eligible models using one brief, then let you choose a result or retain an existing reference before building the package. Review the cost and identity first.',characterCompare:true});a.draft='';render();return;}
 if(S.persona==='creator'&&/\b(thumbnail|featured image|poster|trailer|teaser|cover artwork|gambar sampul)\b/i.test(raw)){
 a.messages.push({role:'user',text:raw.slice(0,2500)},{role:'assistant',text:'I can help prepare artwork from your uploaded media, a selected video frame or webtoon panel, or an AI artwork proposal. For a trailer, I can plan a spoiler-safe montage using approved clips first. Review the scope and estimated credits in Artwork & Promotion before any generation.',promo:true});
@@ -1608,8 +1609,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-ep-go]');i
 function cwEpSuggestions(){
  const st=v31StoryState(),ep=st.episodes.find(x=>x.id===st.selected)||st.episodes.at(-1);
  const edit=ep?'<button data-ep-go="edit" data-ep="'+v31escape(ep.id)+'">'+((ep.status||'Draft')==='Draft'?'Continue Editing':'Edit Episode')+'</button>':'';
- const next='<button class="cwNext" data-ep-go="next">'+(st.episodes.length?'Continue to':'Create')+' Episode '+(st.serial+1)+' →</button>';
- return '<div class="cwEpSuggest"><small>'+v31escape(ep?.title||'Series')+' · Suggested next steps</small><div class="cwEpPair">'+(ep&&(!ep.status||ep.status==='Draft')?edit+next:next+edit)+'<button data-ep-go="ideas">Suggest ideas</button>'+(ep?'<button onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden">More actions</button><div hidden><button onclick="cwAfter(0)">Soundtrack</button> <button onclick="cwAfter(1)">Thumbnail / poster</button> <button onclick="cwAfter(2)">Trailer</button> <button data-ep-go="publish">Publish</button></div>':'')+'</div></div>'
+ const following=ep&&st.episodes[st.episodes.indexOf(ep)+1];
+ const next=following?'<button class="cwNext" data-ep-go="edit" data-ep="'+v31escape(following.id)+'">Continue to '+v31escape(following.title)+' →</button>':'<button class="cwNext" data-ep-go="next">'+(st.episodes.length?'Continue to':'Create')+' Episode '+(st.serial+1)+' →</button>';
+ const script=ep?'<button data-qa-script="'+v31escape(ep.id)+'">'+(ep.dialogue?'Review / revise script':'Develop script &amp; dialogue')+'</button>':'';
+ return '<div class="cwEpSuggest"><small>'+v31escape(ep?.title||'Series')+' · Suggested next steps</small><div class="cwEpPair">'+(script+(ep&&(!ep.status||ep.status==='Draft')?edit+next:next+edit))+'<button data-ep-go="ideas">Suggest ideas</button>'+(ep?'<button onclick="this.nextElementSibling.hidden=!this.nextElementSibling.hidden">More actions</button><div hidden><button onclick="cwAfter(0)">Soundtrack</button> <button onclick="cwAfter(1)">Thumbnail / poster</button> <button onclick="cwAfter(2)">Trailer</button> <button data-ep-go="publish">Publish</button></div>':'')+'</div></div>'
 }
 function v31ProjectList(){
 if(S.persona==='creator'){
@@ -1703,6 +1706,59 @@ return '<div class="v31-eyebrow">Shared derived production</div><h2>'+d[0]+'</h2
 '<p class="v31-muted">This preview does not assemble, publish, or distribute actual media.</p>';
 }
 
+
+/* Owner QA, Dec 2026: local-only continuity and script-review prototype. */
+function cwQaCapture(ep){ep.qaSaved={title:ep.title,summary:ep.summary||'',dialogue:ep.dialogue||'',revision:ep.revision};return ep.qaSaved}
+function cwQaSaved(ep){if(!ep)return null;if(ep.qaSaved)return ep.qaSaved;if(ep.live)return ep.qaSaved={title:ep.live.title,summary:ep.live.summary||'',dialogue:ep.live.dialogue||'',revision:ep.live.revision};if(ep.status==='Published')return cwQaCapture(ep);return null}
+function cwQaScroll(){requestAnimationFrame(()=>{const h=document.getElementById('v31-chat-history');if(h)h.scrollTop=h.scrollHeight})}
+function cwQaSelect(ep){const v=v31init();v31StoryState().selected=ep.id;v.space='story';v.panel='space';v.easyTab='episodes';v.easyEdit=null;if(cwSmall.matches)cwPhone='Chat';else if(cwWide==='Editor')cwWide='Split'}
+function cwQaRouteScript(raw){
+ const st=v31StoryState(),v=v31init(),a=v31AssistantState(),isScript=/\b(script|naskah|dialogue|dialog|skenario|skrip)\b/i.test(raw),number=raw.match(/\b(?:episode|ep)\s*#?\s*(\d+)/i),explicit=number?st.episodes[Number(number[1])-1]:null;
+ if(!isScript&&!v.qaPending)return false;
+ if(v.qaPending&&/^(cancel|batal|stop)$/i.test(raw.trim())){v.qaPending=null;a.messages.push({role:'user',text:raw},{role:'assistant',text:'Script request cancelled. No draft was changed.'});a.draft='';render();cwQaScroll();return true}
+ const explicitNewTask=/^(?:(?:please|tolong)\s+)?(?:(?:write|draft|develop|buat|tulis|lanjut(?:kan|s)?)\b.*\b(?:script|skrip|naskah|dialogue|dialog)\b|(?:script|skrip|naskah|dialogue|dialog)\s+(?:episode|ep)\s*#?\s*\d+)/i.test(raw.trim());
+ const followingPending=!!v.qaPending&&!explicitNewTask;
+ const ep=followingPending?st.episodes.find(x=>x.id===v.qaPending):explicit||(!number?st.episodes.find(x=>x.id===st.selected):null);
+ a.messages.push({role:'user',text:raw.slice(0,2500)});a.draft='';
+ if(!ep){a.messages.push({role:'assistant',text:'Choose or create the intended episode first. I will prepare a script only for that episode.',space:'flow'});render();cwQaScroll();return true}
+ const supporting=followingPending&&v.qaPending===ep.id?raw:'';
+ cwQaPropose(ep.id,supporting,false);return true
+}
+function cwQaPropose(id,supporting='',announce=true){
+ const v=v31init(),s=v31StoryState(),ep=s.episodes.find(x=>x.id===id),a=v31AssistantState();if(!ep)return;
+ const prev=s.episodes[s.episodes.indexOf(ep)-1],prior=cwQaSaved(prev);
+ cwQaSelect(ep);
+ if(announce)a.messages.push({role:'user',text:'Develop the script for '+ep.title});
+ if(prev&&!prior?.dialogue?.trim()&&!supporting){v.qaPending=ep.id;a.messages.push({role:'assistant',text:'I am working on '+ep.title+'. The previous saved episode does not have a script yet. Review or save '+prev.title+' first; I will keep this script task pending. You may also supply a temporary ending in chat.',qaPrior:prev.id});render();cwQaScroll();return}
+ v.qaPending=null;
+ const ending=prior?.dialogue?.trim()?prior.dialogue.trim().slice(-900):supporting.trim().slice(-900);
+ const source=ending?(prior?.dialogue?.trim()?prev.title+' · saved revision '+prior.revision:'Creator-supplied ending (not saved canon)'):'Series premise and episode details';
+ const full=[ep.title.toUpperCase(),'DEMO SCRIPT — review and adapt',ending?'OPENING CONTINUITY\nThe scene picks up immediately after the established ending:\n'+ending:'OPENING\nIntroduce the premise: '+(s.premise||'Establish the story world.'),'SCENE 1 — SETUP\n'+(ep.summary||'Develop the episode objective and central conflict.'),'SCENE 2 — TURN\nThe lead tests the situation, reacts to the consequence and makes a difficult choice.','DIALOGUE\nLEAD: "I need to understand what happens next."\nPARTNER: "Then we need to talk."','ENDING / HOOK\nLeave the immediate consequence unresolved for the next episode.'].join('\n\n');
+ const proposal={id:'qa-'+(v.qaSeq=(v.qaSeq||0)+1),ep:ep.id,revision:ep.revision,base:ep.dialogue||'',full,source,used:false};a.messages.push({role:'assistant',text:'Here is a script proposal for '+ep.title+'. Context: '+source+'. Existing story details and continuity remain unchanged. Review the full script before applying.',qaProposal:proposal});
+ render();cwQaScroll()
+}
+function cwQaChatExtra(m){
+ const e=v31escape;
+ if(m.qaProposal){const p=m.qaProposal;return '<div class="cwQaProposal"><small>Script &amp; Dialogue · '+e(p.source)+'</small><details><summary>Read full script</summary><pre>'+e(p.full)+'</pre></details><button class="v31-chat-route" data-qa-apply="'+e(p.id)+'" '+(p.used?'disabled':'')+'>'+(p.used?'Applied to draft':'Use in draft →')+'</button></div>'}
+ if(m.qaSaved){const boards=v31init().episodePlans?.[m.qaSaved]?.storyboards||[];return '<div class="cwQaActions"><button class="v31-chat-route" data-qa-preview="'+e(m.qaSaved)+'">Preview saved episode</button><button class="v31-chat-route" data-qa-preview="'+e(m.qaSaved)+'">'+(boards.length?'Review storyboard':'Prepare storyboard')+'</button></div>'}
+ if(m.qaPrior)return '<button class="v31-chat-route" data-ep-go="edit" data-ep="'+e(m.qaPrior)+'">Open previous episode →</button>';
+ return ''
+}
+function cwQaApply(key){
+ const a=v31AssistantState(),s=v31StoryState(),p=a.messages.map(m=>m.qaProposal).find(x=>x?.id===key),ep=p&&s.episodes.find(x=>x.id===p.ep);
+ if(!p||!ep||p.used)return;
+ if(ep.revision!==p.revision||(ep.dialogue||'')!==p.base)return notify('Episode changed. Ask for a fresh script proposal.');
+ if(p.base&&!confirm('Replace the existing script draft for '+ep.title+'?'))return;
+ cwQaSaved(ep);ep.dialogue=p.full;ep.status='Draft';p.used=true;cwQaSelect(ep);a.messages.push({role:'assistant',text:'Script applied to '+ep.title+' draft. Review the editor, then Save episode. Story details and continuity were not changed.'});render();cwQaScroll()
+}
+function cwQaPreview(id,board=false){
+ const v=v31init(),ep=v31StoryState().episodes.find(x=>x.id===id),saved=cwQaSaved(ep);if(!saved)return notify('Save episode first.');
+ const p=v.episodePlans?.[id],stale=p&&p.episodeRevision!==saved.revision,dialog=document.createElement('dialog');dialog.className='cwQaPreview';dialog.setAttribute('aria-label','Saved episode preview');
+ dialog.innerHTML='<div class="row between"><h2>'+v31escape(saved.title)+'</h2><button class="btn" data-close>Close</button></div><p class="v31-muted">Saved revision '+saved.revision+' · Read-only demo preview</p><h3>Story details</h3><p>'+v31escape(saved.summary||'Not supplied')+'</p><h3>Script &amp; Dialogue</h3><pre>'+v31escape(saved.dialogue||'No saved script yet.')+'</pre><section id="cwQaBoards"><h3>Storyboard preview</h3>'+(p?.storyboards?.length?'<p class="v31-muted">'+(stale?'Source revision '+p.episodeRevision+' · Review needed after episode change.':'Preparation plan · source revision '+p.episodeRevision)+' · No generated image</p>'+p.storyboards.map(x=>'<div class="cwQaProposal"><strong>'+v31escape(x.name)+'</strong><div class="v31-four-panel">'+[1,2,3,4].map(n=>'<div>Panel '+n+'</div>').join('')+'</div><p>'+v31escape(x.prompt)+'</p></div>').join(''):'<p>No storyboard prepared yet.</p><button class="btn primary" data-prepare>Prepare storyboard →</button>')+'</section>';
+ document.body.append(dialog);dialog.querySelector('[data-close]').onclick=()=>dialog.close();dialog.querySelector('[data-prepare]')?.addEventListener('click',()=>{dialog.close();v31action('v31-episode-prepare',id)});dialog.addEventListener('close',()=>dialog.remove(),{once:true});dialog.showModal();if(board)dialog.querySelector('#cwQaBoards').scrollIntoView({block:'start'})
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-qa-script],[data-qa-apply],[data-qa-preview]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();if(b.dataset.qaScript)cwQaPropose(b.dataset.qaScript);if(b.dataset.qaApply)cwQaApply(b.dataset.qaApply);if(b.dataset.qaPreview)cwQaPreview(b.dataset.qaPreview,b.textContent.includes('storyboard'))},true);
+
 function v31StoryState(){
 const v=v31init();
 if(!v.storyFlow)v.storyFlow={
@@ -1718,7 +1774,7 @@ episodes:[
 return v.storyFlow;
 }
 function v31StoryFlowScreen(episodesOnly=false){
-const s=v31StoryState(),ep=s.episodes.find(x=>x.id===s.selected);
+const s=v31StoryState(),ep=s.episodes.find(x=>x.id===s.selected);s.episodes.forEach(cwQaSaved);
 const episodes=s.episodes.map(x=>'<div class="v31-episode-row '+(x.id===s.selected?'selected':'')+'"><div><strong>'+v31escape(x.title)+'</strong><div class="v31-muted">'+v31escape(x.status||'Draft')+' · '+v31escape(x.summary||'No summary yet')+' · Revision '+x.revision+'</div>'+vcSummary(x)+cwProdEpisodeRow(x)+crRow(v31ProjectIndexState().active,x)+'</div><div class="v31-toolrow"><button data-ep-go="edit" data-ep="'+v31escape(x.id)+'">'+(x.status==='Published'?'Edit revision':'Edit Episode')+'</button><button data-action="v31-episode-prepare" data-value="'+v31escape(x.id)+'">Prepare →</button></div></div>').join('');
 return (episodesOnly?'<h2>Episodes</h2><p class="v31-muted">Create or choose an episode, review its story and prepare production.</p><div class="v31-story-grid">':'<div class="v31-eyebrow">Story & Flow · One workspace</div><h2>Story & Flow</h2><p class="v31-muted">Set the story direction once, then develop episodes and dialogue without switching creative spaces.</p>'+
 '<div class="v31-story-grid"><section class="v31-story-panel"><h3>1 · Presets</h3><p class="v31-muted">Starting style and narrative presets can come from Templates. Change them without silently modifying approved visual Bibles.</p><input data-v31-story-field="preset" value="'+v31escape(s.preset)+'"><button class="v31-tool" data-action="v31-story-templates">Browse Templates</button></section>'+
@@ -1726,7 +1782,7 @@ return (episodesOnly?'<h2>Episodes</h2><p class="v31-muted">Create or choose an 
 '<section class="v31-story-panel"><h3>3 · Objective</h3><textarea data-v31-story-field="objective">'+v31escape(s.objective)+'</textarea></section>')+
 '<button type="button" class="ipLaunch" onclick="seriesArc(!!v31init().detail)">Series Story Arc ›<small>Plan episodes and track what each character knows</small></button>'+
 '<section id="cwEpisodeList" class="v31-story-panel"><div class="row between"><h3>'+(episodesOnly?'Episode List':'4 · Episode List')+'</h3><button class="btn primary" data-action="'+(S.persona==='creator'?'v31-episode-guide':'v31-episode-new')+'">＋ '+(S.persona==='creator'?'Create Episode '+(s.serial+1):'Create New')+'</button></div><p class="v31-muted">'+(episodesOnly?'Open an episode to review its story or prepare production. No media generation yet.':'Open an episode for editing; Prepare compiles that specific episode inside Scenes & Composition. No media generation is implied.')+' Cost and history are post-MVP previews.</p>'+episodes+cwProdProjectShared()+
-(ep?'<div class="v31-story-panel" style="margin-top:12px;background:#faf8fd"><h3>Episode details · '+v31escape(ep.title)+'</h3><label class="v31-label">Title</label><input data-v31-episode-field="title" value="'+v31escape(ep.title)+'"><label class="v31-label">Synopsis / beats</label><textarea data-v31-episode-field="summary">'+v31escape(ep.summary||'')+'</textarea><label class="v31-label">Script / dialogue</label><textarea data-v31-episode-field="dialogue">'+v31escape(ep.dialogue||'')+'</textarea><div class="v31-toolrow"><button class="btn" data-action="v31-episode-save">Save episode revision</button><button class="btn primary" data-action="v31-episode-prepare" data-value="'+v31escape(ep.id)+'">'+(episodesOnly?'Prepare production →':'Prepare in Scenes & Composition →')+'</button></div></div>':'')+'</section></div>';
+(ep?'<div class="v31-story-panel" style="margin-top:12px;background:#faf8fd"><h3>Episode details · '+v31escape(ep.title)+'</h3><label class="v31-label">Title</label><input data-v31-episode-field="title" value="'+v31escape(ep.title)+'"><label class="v31-label">Synopsis / beats</label><textarea data-v31-episode-field="summary">'+v31escape(ep.summary||'')+'</textarea><label class="v31-label">Script / dialogue</label><textarea data-v31-episode-field="dialogue">'+v31escape(ep.dialogue||'')+'</textarea><div class="v31-toolrow"><button class="btn" data-action="v31-episode-save">Save episode revision</button>'+(cwQaSaved(ep)?'<button class="btn" data-qa-preview="'+v31escape(ep.id)+'">Preview saved episode</button>':'')+'<button class="btn" data-qa-script="'+v31escape(ep.id)+'">Develop script with Assistant</button><button class="btn primary" data-action="v31-episode-prepare" data-value="'+v31escape(ep.id)+'">'+(episodesOnly?'Prepare production →':'Prepare in Scenes & Composition →')+'</button></div></div>':'')+'</section></div>';
 }
 
 
@@ -2420,19 +2476,19 @@ const controls=right.querySelector('.cw-gen-grid'),header=right.querySelector('.
  if(right.parentNode!==d){d.insertBefore(right,heading);extra.append(tools,right.querySelector('details'))}
  tabs.querySelectorAll('button').forEach(b=>b.setAttribute('aria-expanded',String(cwPhone==='Editor'&&b.classList.contains('active'))));
 }else{
- if(right.parentNode===d){panels.append(right);d.insertBefore(tools,heading);right.append(extra.querySelector('details'))}
+ if(right.parentNode===d){panels.prepend(right);d.insertBefore(tools,heading);right.append(extra.querySelector('details'))}else if(panels.firstElementChild!==right)panels.prepend(right);
  tabs.querySelectorAll('button').forEach(b=>b.removeAttribute('aria-expanded'));
 }
 const icon=(path)=>'<svg aria-hidden="true" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="'+path+'"/></svg>';
 const paths={Editor:'M4 20l4-1L20 7l-3-3L5 16z M14 7l3 3 M12 20h8',Split:'M3 4h18v16H3z M12 4v16',Chat:'M4 4h16v13H9l-5 4z M8 9h8 M8 12h5'};
 d.querySelectorAll('[data-viewbtn]').forEach(b=>{if(!b.querySelector('svg'))b.insertAdjacentHTML('afterbegin',icon(paths[b.dataset.viewbtn]))});
 let edge=panels.querySelector('.cwEdge');
-if(!edge){edge=document.createElement('div');edge.className='cwEdge';edge.innerHTML='<button type="button"></button><button type="button"></button>';panels.querySelector('section').after(edge)}
+if(!edge){edge=document.createElement('div');edge.className='cwEdge';edge.innerHTML='<button type="button"></button><button type="button"></button>';panels.append(edge)}
 edge.querySelectorAll('button').forEach((btn,i)=>{
- const show=cwWide==='Split',name=(show?'Hide ':'Show ')+(i?'Creative Assistant':'Editor');
- btn.title=name;btn.setAttribute('aria-label',name);btn.setAttribute('aria-expanded',String(cwWide!==(i?'Editor':'Chat')));
+ const show=cwWide==='Split',name=(show?'Hide ':'Show ')+(i?'Editor':'Creative Assistant');
+ btn.title=name;btn.setAttribute('aria-label',name);btn.setAttribute('aria-expanded',String(cwWide!==(i?'Chat':'Editor')));
  btn.innerHTML=icon((!i===show)?'M15 6l-6 6 6 6':'M9 6l6 6-6 6');
- btn.onclick=()=>cwSet(show?(i?'Editor':'Chat'):'Split')
+ btn.onclick=()=>cwSet(show?(i?'Chat':'Editor'):'Split')
 });
 const n=d.querySelector('[data-cw-nav]');n.textContent=cwCollapsed?'☰ Show menu':'‹ Hide menu';n.setAttribute('aria-expanded',String(!cwCollapsed));
 d.querySelectorAll('[data-viewbtn]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.viewbtn===cwView())));
@@ -2469,7 +2525,7 @@ if(act==='v31-space'){if(cwEasyIs(v))return cwEasyRoute(val);v.importKind=null;i
 if(act==='v31-story-templates'){navigate('Templates');return;}
 if(act==='v31-episode-new'){const s=v31StoryState();s.serial++;const id='ep-'+s.serial;s.episodes.push(vcAttach({id,title:'Episode '+s.serial,summary:'',dialogue:'',revision:1}));s.selected=id;render();return;}
 if(act==='v31-episode-view'){const s=v31StoryState();if(s.episodes.some(x=>x.id===val)){s.selected=val;render();}return;}
-if(act==='v31-episode-save'){const s=v31StoryState(),ep=s.episodes.find(x=>x.id===s.selected);if(ep){if(ep.status==='Published'&&!ep.live)ep.live={...ep};ep.revision++;ep.status='Draft'}render();notify('Episode revision saved in this demo.');return;}
+if(act==='v31-episode-save'){const s=v31StoryState(),ep=s.episodes.find(x=>x.id===s.selected);if(ep){if(ep.status==='Published'&&!ep.live)ep.live={...ep};ep.revision++;ep.status='Draft';cwQaCapture(ep);v31AssistantState().messages.push({role:'assistant',text:ep.title+' saved · Revision '+ep.revision+'. Review the saved script and storyboard, or continue to the next episode.',qaSaved:ep.id});}render();cwQaScroll();notify('Episode revision saved in this demo.');return;}
 if(act==='v31-episode-prepare'){
 const s=v31StoryState(),ep=s.episodes.find(x=>x.id===val);if(!ep)return;
 s.selected=val;v.preparedEpisodeId=val;v.sceneTab='scenes';v.space='scene';v.panel='space';if(cwEasyIs(v)){v.easyTab='production';v.easyEdit=null;if(cwSmall.matches)cwPhone='Editor';}
@@ -2611,7 +2667,7 @@ if(el.id==='v31-file'){const l=v31libraryState();const list=Array.from(el.files|
 document.addEventListener('input',e=>{let el=e.target;
 if(el.hasAttribute('data-v31-om-field')){const s=v31OMState(),x=s.items[s.tab].find(x=>x.id===s.selection[s.tab]);if(x)x[el.dataset.v31OmField]=el.value;return;}
 if(el.hasAttribute('data-v31-story-field')){v31StoryState()[el.dataset.v31StoryField]=el.value;return;}
-if(el.hasAttribute('data-v31-episode-field')){const s=v31StoryState(),ep=s.episodes.find(x=>x.id===s.selected);if(ep){if(ep.status==='Published'&&!ep.live)ep.live={...ep};ep.status='Draft';ep[el.dataset.v31EpisodeField]=el.value;}return;}
+if(el.hasAttribute('data-v31-episode-field')){const s=v31StoryState(),ep=s.episodes.find(x=>x.id===s.selected);if(ep){cwQaSaved(ep);if(ep.status==='Published'&&!ep.live)ep.live={...ep};ep.status='Draft';ep[el.dataset.v31EpisodeField]=el.value;}return;}
 if(el.hasAttribute('data-v31-compare-slider')){const stage=el.closest('.v31-compare')?.querySelector('.v31-compare-stage');if(stage)stage.style.setProperty('--compare-position',el.value+'%');return;}
 if(el.hasAttribute('data-v31-place-field')){const s=v31EntityState('places'),p=s.records.find(x=>x.id===s.active);if(p)p[el.dataset.v31PlaceField]=el.value;return;}
 if(el.hasAttribute('data-v31-character-name')||el.hasAttribute('data-v31-character-voice')||el.hasAttribute('data-v31-character-personality')||el.hasAttribute('data-v31-character-notes')){
@@ -2864,7 +2920,7 @@ function pageMarkup(){
  if(!f)return head('Create Series','Choose an entry point from Home or Works.');
  const series=f.kind==='series';
  return '<section id="cw-create-page" aria-label="'+(series?'Create Series':'Start Episode')+'">'+head(series?'Create Series':'Start Episode','', '<button class="btn" type="button" id="cw-create-cancel">← Cancel setup</button>')+
- '<div class="cw-create-modebar"><b>Assistant mode</b><div class="cw-gen-mode" role="group" aria-label="Create Series assistant mode"><button type="button" data-cw-create-depth="easy">✦ Easy</button><button type="button" data-cw-create-depth="advanced">⚙ Advanced</button></div><small id="cw-create-mode-help"></small><div id="cw-start-models" class="cw-gen-grid" hidden></div></div><div id="cw-create-progress" class="cw-create-progress" aria-label="Creation steps"></div><div class="cw-create-layout"><aside id="cw-create-assistant" aria-label="Creative Assistant"></aside><div class="cwEdge"><button type="button" data-edge="form"></button><button type="button" data-edge="chat"></button></div><button type="button" class="cwWizardTab" aria-controls="cw-create-form"></button><section id="cw-create-form" class="cw-create-surface" aria-label="Series setup"></section></div></section>';
+ '<div class="cw-create-modebar"><b>Assistant mode</b><div class="cw-gen-mode" role="group" aria-label="Create Series assistant mode"><button type="button" data-cw-create-depth="easy">✦ Easy</button><button type="button" data-cw-create-depth="advanced">⚙ Advanced</button></div><small id="cw-create-mode-help"></small><div id="cw-start-models" class="cw-gen-grid" hidden></div></div><div id="cw-create-progress" class="cw-create-progress" aria-label="Creation steps"></div><div class="cw-create-layout"><aside id="cw-create-assistant" aria-label="Creative Assistant"></aside><div class="cwEdge"><button type="button" data-edge="chat"></button><button type="button" data-edge="form"></button></div><button type="button" class="cwWizardTab" aria-controls="cw-create-form"></button><section id="cw-create-form" class="cw-create-surface" aria-label="Series setup"></section></div></section>';
 }
 function cwPanelSync(){
  const page=document.getElementById('cw-create-page');if(!page)return;
@@ -2898,7 +2954,7 @@ function cwPanelSync(){
  const name=(open?'Hide ':'Show ')+(left?label:'Creative Assistant');
  btn.title=name;btn.setAttribute('aria-label',name);btn.setAttribute('aria-expanded',String(open));
  btn.setAttribute('aria-controls',left?'cw-create-form':'cw-create-assistant');
- btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="'+(left===open?'M15 6l-6 6 6 6':'M9 6l6 6-6 6')+'"/></svg>';
+ btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" aria-hidden="true"><path d="'+(left===open?'M9 6l6 6-6 6':'M15 6l-6 6 6 6')+'"/></svg>';
  btn.onclick=()=>{f.only=open?(left?'chat':'form'):'';cwPanelSync();if(!open)btn.focus({preventScroll:true})};
  });
 }
@@ -3016,7 +3072,7 @@ function renderStep(step){
    q('sample').onclick=()=>{q('ref').value='';set(f.route==='image'?'Cream notebook (sample)':'A hesitant glance (sample)')};
   }
   if(q('template'))q('template').onchange=e=>{f.template=e.target.value;};
-  q('brief').onsubmit=e=>{e.preventDefault();const ref=['image','video'].includes(f.route);if(ref&&(!f.refName||!f.rights)){q('error').textContent='Choose a reference and confirm permission.';return}if(f.route==='template'&&(f.template===''||!tplAt(f.template))){q('error').textContent='Select a template.';return}if(['story','script'].includes(f.route)&&!clean(f.idea)){q('error').textContent='Add a short idea.';return}if(series&&f.castMode==='library'&&!cwCastSource(f.castUid)){q('error').textContent='Choose a saved character, or select AI recommends.';return}if(brief().length>2450){q('error').textContent='Shorten the brief before continuing.';return}renderStep(2)};
+  q('brief').onsubmit=e=>{e.preventDefault();const ref=['image','video'].includes(f.route);if(ref&&(!f.refName||!f.rights)){q('error').textContent='Choose a reference and confirm permission.';return}if(f.route==='template'&&(f.template===''||!tplAt(f.template))){q('error').textContent='Select a template.';return}if(['story','script'].includes(f.route)&&!clean(f.idea)){q('error').textContent='Add a short idea.';return}if(series&&f.castMode==='library'&&!cwCastSource(f.castUid)){q('error').textContent='Choose a saved character, or select AI recommends.';return}if(brief().length>2450){q('error').textContent='Shorten the brief before continuing.';return}if(clean(f.idea)&&!f.chat.messages.some(m=>m.role==='user'&&m.text===clean(f.idea))){f.chat.messages.push({role:'user',text:clean(f.idea)},{role:'assistant',text:'Idea received. Review the brief; after confirming, we can develop the episode story and script.'});renderAssistant()}renderStep(2)};
  }
  if(step===2){if(q('first-episode'))q('first-episode').onchange=e=>f.firstEpisode=e.target.checked;q('confirm').onclick=finish;}
  syncContext();
@@ -3654,4 +3710,39 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fb-open]')
 function link(){if(/^#fallback-(easy|advanced)$/.test(location.hash))openPilot(location.hash.endsWith('advanced'))}
 window.addEventListener('hashchange',link);link()
 })();
-</script><script>window.addEventListener('hashchange',ipLink);ipLink();window.addEventListener('hashchange',lsLink);lsLink();window.addEventListener('hashchange',repairLink);repairLink();window.addEventListener('hashchange',wanLink);wanLink();window.addEventListener('hashchange',storyLink);storyLink();window.addEventListener('hashchange',arcLink);arcLink()</script></body></html>
+</script><script>window.addEventListener('hashchange',ipLink);ipLink();window.addEventListener('hashchange',lsLink);lsLink();window.addEventListener('hashchange',repairLink);repairLink();window.addEventListener('hashchange',wanLink);wanLink();window.addEventListener('hashchange',storyLink);storyLink();window.addEventListener('hashchange',arcLink);arcLink()</script><style>
+/* Owner QA: Assistant-first desktop, existing mobile chat-first behavior. */
+@media(min-width:851px){
+.cwDesk .cwPanels{grid-template-columns:minmax(270px,1fr) 34px minmax(0,1.35fr)}
+.cwDesk .cwPanels>.v31-right{grid-column:1;grid-row:1}
+.cwDesk .cwPanels>section{grid-column:3;grid-row:1}
+.cwDesk[data-view=Chat] .cwPanels{grid-template-columns:minmax(0,1fr) 34px}
+.cwDesk[data-view=Chat] .cwPanels>.v31-right{grid-column:1}
+.cwDesk[data-view=Chat] .cwEdge{grid-column:2}
+.cwDesk[data-view=Editor] .cwPanels{grid-template-columns:34px minmax(0,1fr)}
+.cwDesk[data-view=Editor] .cwPanels>section{grid-column:2}
+.cwDesk[data-view=Editor] .cwEdge{grid-column:1}
+.cwDesk[data-view=Chat] .cwEdge button:first-child,.cwDesk[data-view=Editor] .cwEdge button:last-child{display:none}
+.cwDesk[data-view=Chat] .cwEdge button:last-child,.cwDesk[data-view=Editor] .cwEdge button:first-child{display:grid}
+.cwDesk .v31-chat-history{max-height:clamp(240px,46dvh,560px)}
+}
+@media(min-width:1081px){
+#cw-create-page .cw-create-layout{grid-template-columns:minmax(300px,1fr) 34px minmax(0,1.35fr)}
+#cw-create-page #cw-create-assistant{grid-column:1;grid-row:1}
+#cw-create-page #cw-create-form{grid-column:3;grid-row:1}
+#cw-create-page[data-only=chat] .cw-create-layout{grid-template-columns:minmax(0,1fr) 34px}
+#cw-create-page[data-only=chat] .cwEdge{grid-column:2}
+#cw-create-page[data-only=chat] #cw-create-assistant{grid-column:1}
+#cw-create-page[data-only=form] .cw-create-layout{grid-template-columns:34px minmax(0,1fr)}
+#cw-create-page[data-only=form] .cwEdge{grid-column:1}
+#cw-create-page[data-only=form] #cw-create-form{grid-column:2}
+}
+.cwQaProposal{border:1px solid var(--stroke);border-radius:9px;padding:10px;margin:8px 0;background:white}
+.cwQaProposal summary{font-size:12px;font-weight:600;color:var(--purple);cursor:pointer}
+.cwQaProposal pre,.cwQaPreview pre{white-space:pre-wrap;overflow-wrap:anywhere;font:inherit;line-height:1.65;background:var(--wash);border-radius:8px;padding:12px}
+.cwQaActions{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cwQaPreview{width:min(720px,calc(100% - 24px));max-height:90dvh;overflow:auto;background:white;color:var(--ink);border:1px solid var(--stroke);border-radius:16px;padding:18px;box-shadow:0 8px 50px #39244f40}
+.cwQaPreview::backdrop{background:#24143880}
+.cwQaPreview h2{margin:0;min-width:0;overflow-wrap:anywhere;font-size:20px}
+.cwQaPreview .v31-four-panel{margin:8px 0}.cwQaPreview .row{flex-wrap:wrap}
+</style></body></html>
