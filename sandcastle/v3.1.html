@@ -550,6 +550,106 @@ function lsRoute(p,adv){
 function repairKey(){return cwProdScope().episode||'_'}
 function repairRead(){return v31init().repairPlans?.[repairKey()]}
 function wanPlanRead(){return v31init().wanPlans?.[repairKey()]}
+function seriesArc(adv,example=false){
+ if(document.querySelector('#arcStudio[open]'))return;
+ const v=v31init(),s=v31StoryState(),key=example?'demo:ne':'project:'+v31ProjectIndexState().active;
+ const base=example?{premise:'Two students in Bali grow closer through friendship, faith and small acts of care.',ending:'They learn to face uncertainty together.',rows:[
+ ['EP01','Meeting at Christmas','Ethan and Naomi meet and plan to attend Christmas together.','Published'],
+ ['EP01B','Encountering Christ','Their Christmas story continues.','Published'],
+ ['EP02','Bagaimana Kalau Gagal Lagi?','Naomi encourages Ethan after three rejections. He submits his application. The result is unknown.','In production'],
+ ['EP03','Waiting for an answer','Ethan checks his inbox while Naomi prepares for an exam.','Idea'],
+ ['EP04','Naomi’s turn','Ethan discovers that Naomi is also afraid of failing.','Idea']
+ ]}:{premise:s.premise,ending:'',rows:s.episodes.map((e,i)=>['EP'+String(i+1).padStart(2,'0'),e.title,e.summary,e.status==='Published'?'Published':'Draft'])};
+ const a=structuredClone(v.arcPlans?.[key]||{...base,rows:base.rows.map(([id,title,summary,status])=>({id,title,summary:summary||'',status})),idx:Math.max(0,example?2:s.episodes.findIndex(x=>x.id===s.selected))});
+ if(example&&!v.arcPlans?.[key])Object.assign(a.rows[2],{hook:'Ethan gets wet keeping Naomi dry.',conflict:'Ethan fears another rejection.',change:'He submits the application anyway.',relation:'Naomi’s “we” catches Ethan by surprise.',secret:'Neither friend knows the internship result.',cliff:'Will they hear back?'});
+ if(!a.rows.length)a.rows.push({id:'EP01',status:'Idea',title:'',summary:''});
+ const d=document.createElement('dialog');d.id='arcStudio';d.setAttribute('aria-labelledby','arTitle');
+ d.innerHTML=`<style>
+ #arcStudio{box-sizing:border-box;width:min(790px,96vw);max-height:93dvh;border:0;border-radius:20px;padding:clamp(14px,3vw,24px);overflow:auto;background:#fff;color:#312244;font:14px/1.45 system-ui;box-shadow:0 25px 90px #20123950}
+ #arcStudio::backdrop{background:#180f35a3}
+ #arcStudio header,#arcStudio footer,#arcStudio .arFlex{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:7px}
+ #arcStudio h2{font-size:23px;letter-spacing:-.6px;margin:12px 0 0}
+ #arcStudio small{display:block;font-size:12px;color:#655673;margin:5px 0}
+ #arcStudio button,#arcStudio select,#arcStudio textarea,#arcStudio input{box-sizing:border-box;background:#fff;color:#3d2756;border-radius:9px;padding:8px 10px;border:1px solid #ded5ea;font:inherit}
+ #arcStudio button{cursor:pointer;font:600 13px system-ui}
+ #arcStudio [aria-pressed=true],#arcStudio #arSave{background:#6930ac;color:white;border-color:#6930ac}
+ #arcStudio textarea,#arcStudio input,#arcStudio select{display:block;width:100%;margin-top:4px;font-weight:400;resize:vertical}
+ #arcStudio label{display:block;font-size:13px;font-weight:650;margin:8px 0;min-width:0}
+ #arcStudio .arGrid{display:grid;grid-template-columns:minmax(0,31%) minmax(0,1fr);gap:16px;margin:14px 0}
+ #arcStudio nav{display:flex;flex-direction:column;gap:5px;max-height:390px;overflow:auto}
+ #arcStudio nav button{text-align:left;overflow-wrap:anywhere;flex-shrink:0}
+ #arcStudio nav span{display:block;font-weight:450;font-size:12px;margin-top:3px}
+ #arcStudio article,#arcStudio output{display:block;border-radius:12px;padding:11px 13px;background:#f4f0fc;overflow-wrap:anywhere;margin:8px 0}
+ #arcStudio output{background:#e6f6ee;color:#165441}
+ #arcStudio output.warn{background:#fff1dc;color:#713d08}
+ #arcStudio details{margin:8px 0}#arcStudio summary{font-weight:650;cursor:pointer}
+ #arcStudio [hidden]{display:none}
+ #arcStudio .arFields{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+ @media(max-width:590px){#arcStudio .arGrid,#arcStudio .arFields{grid-template-columns:1fr;gap:4px}#arcStudio nav{flex-direction:row;overflow:auto;padding-bottom:6px}#arcStudio nav button{max-width:165px}}
+ </style>
+ <header><b>Story &amp; Flow · Demo</b><div><button id="arEasy">Easy</button> <button id="arAdv">Advanced</button></div></header>
+ <h2 id="arTitle">Series Story Arc</h2>
+ <small id="arSub"></small>
+ <label>Where is this story going?<textarea rows="2" id="arPremise"></textarea></label>
+ <label id="arLast">Planned ending · optional<input id="arEnd"></label>
+ <div class="arFlex"><b id="arCount"></b><button id="arAdd">＋ Plan an episode</button></div>
+ <div class="arGrid"><nav aria-label="Series episodes"></nav><section>
+ <div class="arFlex"><b id="arHead"></b><button id="arSuggest">✦ Suggest next episode</button></div>
+ <article id="arProposal" hidden><b>AI suggestion · example</b><p id="arText"></p><button id="arUse">Add as idea</button> <button id="arSkip">Dismiss</button></article>
+ <label>Title<input id="arName"></label>
+ <label>Episode outline<textarea id="arOutline" rows="3"></textarea></label>
+ <label id="arStage">Planning status<select id="arStatus"><option>Idea</option><option>Draft</option><option>Planned</option></select></label>
+ <div id="arFields" class="arFields"></div>
+ <article><b>What AI Director can use</b><small id="arPast"></small><small id="arFuture"></small></article>
+ <label id="arDemo">Try a continuity check<select id="arTest"><option value="">Follow the approved EP02 script</option><option value="result">Reveal an internship offer in EP02</option><option value="repeat">Have Naomi meet Ethan for the first time</option></select></label>
+ <output aria-live="polite"></output>
+ <button id="arFlow">Review EP02 sequences ›</button></section></div>
+ <small>Session preview · No scripts, approvals or published episodes change. Save the plan to keep edits here.</small>
+ <footer><button id="arClose">Cancel</button><button id="arSave">Save arc</button></footer>`;
+ document.body.append(d);
+ const el=id=>d.querySelector('#ar'+id),row=()=>a.rows[a.idx],nav=d.querySelector('nav');
+ const fields={hook:'Opening hook',conflict:'Conflict',change:'Resolution / change',relation:'Relationship shift',secret:'Who knows what / reveal later',cliff:'Cliffhanger'};
+ for(const [k,title] of Object.entries(fields)){
+  const label=document.createElement('label');label.textContent=title;const inp=document.createElement('textarea');inp.rows=2;inp.oninput=()=>row()[k]=inp.value;inp.id='ar'+k;label.append(inp);el('Fields').append(label)
+ }
+ el('Premise').value=a.premise||'';el('End').value=a.ending||'';
+ el('Premise').oninput=e=>a.premise=e.target.value;el('End').oninput=e=>a.ending=e.target.value;
+ function status(){
+ const out=d.querySelector('output'),err=el('Test').value;
+ out.className=err?'warn':'';
+ out.textContent=err==='result'?'Hold this reveal · EP02 ends with submission. Keep the outcome open until approved.':err==='repeat'?'Conflict with EP01 · They already met. Review the proposed scene.':row().status==='Published'?'Published history · read only.':row().status==='In production'?'EP02 can continue. Future scripts are optional. The internship outcome stays open.':'Outline only · No script required to plan. This idea is excluded from earlier episode facts.'
+ }
+ function draw(){
+ const r=row(),fixed=['Published','In production'].includes(r.status);
+ el('Sub').textContent=(example?'Naomi & Ethan · ':'')+'Plan the whole series, then write one episode at a time.';
+ el('Easy').setAttribute('aria-pressed',!adv);el('Adv').setAttribute('aria-pressed',adv);
+ el('Last').hidden=el('Fields').hidden=!adv;el('Stage').hidden=!adv||fixed;
+ el('Count').textContent=a.rows.length+' episode slots · '+a.rows.filter(x=>x.status==='Published').length+' published';
+ nav.replaceChildren();a.rows.forEach((x,i)=>{const b=document.createElement('button');b.textContent=x.id+' · '+x.status;const t=document.createElement('span');t.textContent=x.title||'Untitled';b.append(t);b.setAttribute('aria-pressed',i===a.idx);b.onclick=()=>{a.idx=i;draw()};nav.append(b)});
+ const active=nav.children[a.idx];nav.scrollLeft=active.offsetLeft-nav.children[0].offsetLeft;nav.scrollTop=active.offsetTop-nav.children[0].offsetTop;
+ el('Head').textContent=r.id+' · '+r.status;el('Name').value=r.title||'';el('Outline').value=r.summary;
+ el('Name').readOnly=el('Outline').readOnly=fixed;el('Status').value=r.status;
+ for(const k of Object.keys(fields)){el(k).value=r[k]||'';el(k).readOnly=fixed}
+ const past=a.rows.slice(0,a.idx).filter(x=>x.status==='Published');
+ el('Past').textContent='Established · '+(past.map(x=>x.id+' '+x.summary).join(' ')||'No earlier published episode.');
+ el('Future').textContent='Planning only · '+(a.rows.filter(x=>x!==r&&x.status!=='Published').map(x=>x.id).join(', ')||'No other outlines')+'. Keep unreleased events out of the current scene.';
+ el('Demo').hidden=el('Flow').hidden=!example||r.id!=='EP02';el('Test').value=r.check||'';el('Proposal').hidden=true;status()
+ }
+ el('Name').oninput=e=>{row().title=e.target.value;nav.children[a.idx].querySelector('span').textContent=row().title||'Untitled'};
+ el('Outline').oninput=e=>row().summary=e.target.value;el('Status').onchange=e=>{row().status=e.target.value;draw()};
+ el('Test').onchange=e=>{row().check=e.target.value;status()};
+ function add(summary=''){const num=Math.max(0,...a.rows.map(x=>parseInt(x.id.slice(2))||0))+1;a.rows.push({id:'EP'+String(num).padStart(2,'0'),status:'Idea',title:'',summary});a.idx=a.rows.length-1;draw();el('Name').focus()}
+ el('Add').onclick=()=>add();
+ el('Suggest').onclick=()=>{el('Text').textContent=example?'Naomi faces a difficult day at the hospital. Ethan offers to listen, leaving his internship outcome open.':'Show how the last decision changes a friendship. End with one question still unanswered.';el('Proposal').hidden=false};
+ el('Use').onclick=()=>add(el('Text').textContent);el('Skip').onclick=()=>el('Proposal').hidden=true;
+ el('Easy').onclick=()=>{adv=false;draw()};el('Adv').onclick=()=>{adv=true;draw()};
+ el('Save').onclick=()=>{(v.arcPlans??={})[key]=a;d.close();cwAssistGenMode(adv)};
+ el('Close').onclick=()=>d.close();el('Flow').onclick=()=>{if(!row().check){storyFlow(adv)}else status()};
+ const update=()=>el('Flow').disabled=!!row().check;d.addEventListener('change',update);d.addEventListener('click',update);
+ d.onclose=()=>d.remove();draw();update();d.showModal()
+}
+function arcLink(){if(!/^#series-arc-(easy|advanced)$/.test(location.hash))return;if(S.persona!=='creator')choosePersona('creator');cwEpGo('edit','project-aurora','ep-2');seriesArc(location.hash.endsWith('advanced'),true)}
+
 function storyFlow(adv){
  document.querySelector('#flowReview')?.close();
  const v=v31init(),key=repairKey(),saved=v.flowPlans?.[key];
@@ -583,7 +683,7 @@ function storyFlow(adv){
  #flowReview [hidden]{display:none}
  </style>
  <header><b>✦ AI Director · EP02 demo</b><div><button id="sfEasy">Easy</button> <button id="sfAdv">Advanced</button></div></header>
- <h2 id="sfTitle">Story &amp; continuity</h2>
+ <h2 id="sfTitle">Story &amp; continuity</h2><button id="sfArc">Series Story Arc ›</button>
  <small>Naomi &amp; Ethan · Bagaimana Kalau Gagal Lagi? · 60 s</small>
  <details><summary>Full story · context only</summary><p>In rainy Bali, two friends walk to Tamarind House and order by the window. Ethan fears another rejection. Naomi encourages him to try again. He sends the application. Over their meal he remembers the New Year’s service. The invitation leads to a reflection on trusting tomorrow.</p>
  <small>Opening title over motion → 17 locked lines · 10.500–52.671 s → two black slides ending with Beyond What I See. Event details in the caption. Original script reconciliation pending.</small></details>
@@ -624,7 +724,7 @@ function storyFlow(adv){
  function status(){const ok=!reason&&p.ready[i];el('Save').textContent=ok?'Save review plan':'Save on hold';const out=d.querySelector('output');out.className=ok?'clear':'';out.textContent=reason?'Blocked · '+reason:ok?'Demo check passed · '+el('Ref').selectedOptions[0].text+'. Review before use.':'On hold · '+(i?'Check the accepted end of '+steps[i-1][0]+' and match the new scene.':'Review the arrival image and walking direction first.')+' '+role+'.'}
  status()
  }
- el('Ref').onchange=e=>{p.refs[p.i]=e.target.value;p.ready.fill(false,p.i);draw()};
+ el('Arc').onclick=()=>{d.close();seriesArc(adv,true)};el('Ref').onchange=e=>{p.refs[p.i]=e.target.value;p.ready.fill(false,p.i);draw()};
  el('Easy').onclick=()=>{adv=false;draw()};el('Adv').onclick=()=>{adv=true;draw()};
  el('Close').onclick=()=>d.close();el('Save').onclick=()=>{(v.flowPlans??={})[key]=p;d.close();cwAssistGenMode(adv)};
  d.onclose=()=>d.remove();draw();d.showModal()
@@ -1624,6 +1724,7 @@ return (episodesOnly?'<h2>Episodes</h2><p class="v31-muted">Create or choose an 
 '<div class="v31-story-grid"><section class="v31-story-panel"><h3>1 · Presets</h3><p class="v31-muted">Starting style and narrative presets can come from Templates. Change them without silently modifying approved visual Bibles.</p><input data-v31-story-field="preset" value="'+v31escape(s.preset)+'"><button class="v31-tool" data-action="v31-story-templates">Browse Templates</button></section>'+
 '<section class="v31-story-panel"><h3>2 · Premise</h3><textarea data-v31-story-field="premise">'+v31escape(s.premise)+'</textarea></section>'+
 '<section class="v31-story-panel"><h3>3 · Objective</h3><textarea data-v31-story-field="objective">'+v31escape(s.objective)+'</textarea></section>')+
+'<button type="button" class="ipLaunch" onclick="seriesArc(!!v31init().detail)">Series Story Arc ›<small>Plan episodes and track what each character knows</small></button>'+
 '<section id="cwEpisodeList" class="v31-story-panel"><div class="row between"><h3>'+(episodesOnly?'Episode List':'4 · Episode List')+'</h3><button class="btn primary" data-action="'+(S.persona==='creator'?'v31-episode-guide':'v31-episode-new')+'">＋ '+(S.persona==='creator'?'Create Episode '+(s.serial+1):'Create New')+'</button></div><p class="v31-muted">'+(episodesOnly?'Open an episode to review its story or prepare production. No media generation yet.':'Open an episode for editing; Prepare compiles that specific episode inside Scenes & Composition. No media generation is implied.')+' Cost and history are post-MVP previews.</p>'+episodes+cwProdProjectShared()+
 (ep?'<div class="v31-story-panel" style="margin-top:12px;background:#faf8fd"><h3>Episode details · '+v31escape(ep.title)+'</h3><label class="v31-label">Title</label><input data-v31-episode-field="title" value="'+v31escape(ep.title)+'"><label class="v31-label">Synopsis / beats</label><textarea data-v31-episode-field="summary">'+v31escape(ep.summary||'')+'</textarea><label class="v31-label">Script / dialogue</label><textarea data-v31-episode-field="dialogue">'+v31escape(ep.dialogue||'')+'</textarea><div class="v31-toolrow"><button class="btn" data-action="v31-episode-save">Save episode revision</button><button class="btn primary" data-action="v31-episode-prepare" data-value="'+v31escape(ep.id)+'">'+(episodesOnly?'Prepare production →':'Prepare in Scenes & Composition →')+'</button></div></div>':'')+'</section></div>';
 }
@@ -3553,4 +3654,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fb-open]')
 function link(){if(/^#fallback-(easy|advanced)$/.test(location.hash))openPilot(location.hash.endsWith('advanced'))}
 window.addEventListener('hashchange',link);link()
 })();
-</script><script>window.addEventListener('hashchange',ipLink);ipLink();window.addEventListener('hashchange',lsLink);lsLink();window.addEventListener('hashchange',repairLink);repairLink();window.addEventListener('hashchange',wanLink);wanLink();window.addEventListener('hashchange',storyLink);storyLink()</script></body></html>
+</script><script>window.addEventListener('hashchange',ipLink);ipLink();window.addEventListener('hashchange',lsLink);lsLink();window.addEventListener('hashchange',repairLink);repairLink();window.addEventListener('hashchange',wanLink);wanLink();window.addEventListener('hashchange',storyLink);storyLink();window.addEventListener('hashchange',arcLink);arcLink()</script></body></html>
