@@ -539,7 +539,7 @@ function ipOpen(initial,advanced,save){
  };
  d.onclose=()=>d.remove();paint();d.showModal()
 }
-document.addEventListener('click',e=>{if(e.target.closest('.cw-gen-panel .ipLaunch:not(.lsOpen):not(.repairOpen):not(.wanOpen)'))ipOpen(ipGet(),!!v31init().detail,ipSave)});
+document.addEventListener('click',e=>{if(e.target.closest('.cw-gen-panel .ipLaunch:not(.lsOpen):not(.repairOpen):not(.wanOpen):not(.storyOpen)'))ipOpen(ipGet(),!!v31init().detail,ipSave)});
 function lsRead(){return v31init().syncPicks?.[cwProdScope().episode||'_']||{use:false,n:2,test:'pending',pick:'auto'}}
 function lsRoute(p,adv){
  const match=p.test==='dual'||p.test==='single'&&p.n===1;
@@ -550,6 +550,87 @@ function lsRoute(p,adv){
 function repairKey(){return cwProdScope().episode||'_'}
 function repairRead(){return v31init().repairPlans?.[repairKey()]}
 function wanPlanRead(){return v31init().wanPlans?.[repairKey()]}
+function storyFlow(adv){
+ document.querySelector('#flowReview')?.close();
+ const v=v31init(),key=repairKey(),saved=v.flowPlans?.[key];
+ const p=structuredClone(saved||{i:3,refs:['start','frame','frame','frame','frame'],ready:[false,false,false,false,false]});
+ const steps=[
+ ['Arrival','Walk toward the open door under one umbrella. Let the rainy street establish the location before the small title appears. No dialogue.','Backpack worn · tote carried · umbrella open','Reach the awning. Follow the doorway movement into warmer light.','Approved exterior and EP02 arrival candidate after review'],
+ ['Order','Seat Naomi and Ethan opposite each other. Rina silently writes the order. Arya serves other diners. Confirm spoken menu lines against the original recording.','Backpack and tote beside chairs · umbrella stored · no food yet','Rina leaves. Follow Naomi’s gaze to the laptop.','IMG-06 · ordering composition only'],
+ ['Doubt','Naomi notices the unsent internship application. Ethan hesitates after three rejections. Allow a brief passage of time for service.','Only two seated leads · laptop open · Rina away from the table','Food has arrived. Hold Ethan’s eyeline and the unsent form.','Reviewed dining frame after service · no order-taking'],
+ ['Submit','Keep the playful “Kita?” exchange. Move toward the laptop as Ethan decides. Show one click on Submit Application and a readable confirmation.','Two diners · pink and olive outfits · food served · laptop open','Return to Ethan’s relief. Carry rain and table ambience across the cut.','Accepted dining frame · local screen insert for accurate text'],
+ ['Invitation','They resume eating. Ethan pauses as he remembers tomorrow’s service and looks up to ask the time. Protect the pause and the original voices.','Application sent · same plates, bags and seats · no new guest','End on their reaction. Fade to two local black slides.','Accepted post-submit frame · no replay of the click']
+ ];
+ const d=document.createElement('dialog');d.id='flowReview';d.setAttribute('aria-labelledby','sfTitle');
+ d.innerHTML=`<style>
+ #flowReview{box-sizing:border-box;width:min(665px,96vw);max-height:93dvh;padding:clamp(14px,3vw,24px);overflow:auto;border:0;border-radius:19px;color:#302440;background:white;box-shadow:0 25px 80px #1a0d3244;font:14px/1.45 system-ui}
+ #flowReview::backdrop{background:#1d13369c}
+ #flowReview header,#flowReview footer{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px}
+ #flowReview button,#flowReview select{font:600 13px/1.4 system-ui;cursor:pointer;border:1px solid #ded5ed;color:#452765;background:white;padding:8px 10px;border-radius:9px}
+ #flowReview [aria-pressed=true],#flowReview #sfSave{background:#6d2db4;color:white;border-color:#6d2db4}
+ #flowReview h2{font-size:21px;letter-spacing:-.5px;margin:12px 0 3px}
+ #flowReview small{display:block;color:#675776;font-size:12px;margin:5px 0}
+ #flowReview nav{display:flex;flex-wrap:wrap;gap:5px;margin:12px 0}
+ #flowReview nav button{flex:1;padding:7px 8px}
+ #flowReview article{background:#f6f2fd;border-radius:12px;padding:12px 14px;margin:8px 0}
+ #flowReview article strong{display:block;color:#65349b;margin:0 0 4px}
+ #flowReview aside{margin:7px 0;border-left:3px solid #dfd4ef;padding-left:10px;font-size:13px}
+ #flowReview summary{cursor:pointer;font-weight:650}
+ #flowReview details,#flowReview label{display:block;margin:10px 0}
+ #flowReview select{display:block;width:100%;font-weight:400;margin-top:5px}
+ #flowReview output{display:block;padding:10px 12px;border-radius:10px;background:#fff2de;color:#754006}
+ #flowReview output.clear{background:#e3f6ef;color:#174f40}
+ #flowReview [hidden]{display:none}
+ </style>
+ <header><b>✦ AI Director · EP02 demo</b><div><button id="sfEasy">Easy</button> <button id="sfAdv">Advanced</button></div></header>
+ <h2 id="sfTitle">Story &amp; continuity</h2>
+ <small>Naomi &amp; Ethan · Bagaimana Kalau Gagal Lagi? · 60 s</small>
+ <details><summary>Full story · context only</summary><p>In rainy Bali, two friends walk to Tamarind House and order by the window. Ethan fears another rejection. Naomi encourages him to try again. He sends the application. Over their meal he remembers the New Year’s service. The invitation leads to a reflection on trusting tomorrow.</p>
+ <small>Opening title over motion → 17 locked lines · 10.500–52.671 s → two black slides ending with Beyond What I See. Event details in the caption. Original script reconciliation pending.</small></details>
+ <nav aria-label="Story beats"></nav>
+ <aside id="sfBefore"></aside><article><strong id="sfNow"></strong><div id="sfAction"></div><small id="sfState"></small></article><aside id="sfAfter"></aside>
+ <section id="sfMore"><b>Continuity handoff</b>
+ <label>Source for this beat<select id="sfRef"></select></label>
+ <div id="sfEvidence"></div>
+ <small id="sfRole"></small>
+ <details><summary>Director’s instructions</summary><p id="sfBrief"></p>
+ <small>Keep one Naomi in pink and one Ethan in olive. Maintain screen direction, eyelines and prop positions. Allow natural framing, reactions and motivated cuts. Never show the reference portraits as shots. Only current lines may be spoken.</small></details></section>
+ <output aria-live="polite"></output>
+ <details><summary>Why the R6 take was rejected</summary><p>0–2 s · Ordering reappears too late. 6 s · Studio portrait in green. 7–9 s · Blue shirt. 10–12 s · Two Ethans at one table. Exclude the take from automatic reuse.</p><small>Cause unconfirmed. Review individual segments separately. The pilot starts at episode second 37.</small></details>
+ <small>Proposed beats, not fixed API calls. Simulated review only. No media sent.</small>
+ <footer><button id="sfClose">Cancel</button><button id="sfSave">Save review plan</button></footer>`;
+ document.body.append(d);
+ const el=id=>d.querySelector('#sf'+id);
+ const nav=d.querySelector('nav');
+ steps.forEach(([name],i)=>{const b=document.createElement('button');b.textContent=(i+1)+' '+name;b.onclick=()=>{p.i=i;draw()};nav.append(b)});
+ function draw(){
+ const i=p.i,[name,action,state,end,role]=steps[i],prev=i?steps[i-1][3]:'Start outside. Let the audience arrive with them.',next=steps[i+1]?.[0]||'Closing slides';
+ el('Easy').setAttribute('aria-pressed',!adv);el('Adv').setAttribute('aria-pressed',adv);
+ [...nav.children].forEach((b,j)=>b.setAttribute('aria-pressed',i===j));
+ el('Before').textContent='Before · '+prev;
+ el('Now').textContent='Create only '+(i+1)+' of 5 · '+name;
+ el('Action').textContent=action;el('State').textContent=state;
+ el('After').textContent='End · '+end+' Next · '+next+' (context only)';
+ el('More').hidden=!adv;
+ const options=i?[['frame','Selected frame from '+steps[i-1][0]],['video','Short excerpt from '+steps[i-1][0]],['state','Transition using approved state only']]:[['start','Opening references']];
+ options.push(['r6','Rejected R6 take'],['old','EP01 studio portraits']);
+ if(i>1)options.push(['order','IMG-06 · Rina taking the order']);
+ el('Ref').replaceChildren(...options.map(([val,title])=>new Option(title,val)));el('Ref').value=p.refs[i];
+ const ref=p.refs[i],reason={r6:'Rejected take. The second Ethan and wardrobe changes would carry forward.',old:'Conflicting outfits. Use approved EP02 identity crops.',order:'Ordering has ended. Select a dining frame after service.'}[ref];
+ el('Role').textContent=role+(ref==='video'?' · Recheck input cost and remaining output duration.':'');
+ el('Evidence').innerHTML=reason?'':'<label><input type="checkbox" id="sfCheck"> Simulate approved source and matching state</label>';
+ if(!reason){el('Check').checked=p.ready[i];el('Check').onchange=e=>{p.ready[i]=e.target.checked;p.ready.fill(false,i+1);status()}}
+ el('Brief').textContent='Prior context only · '+prev+' Current action · '+action+' Required end · '+end+' Do not replay earlier events or advance to '+next+'.';
+ function status(){const ok=!reason&&p.ready[i];el('Save').textContent=ok?'Save review plan':'Save on hold';const out=d.querySelector('output');out.className=ok?'clear':'';out.textContent=reason?'Blocked · '+reason:ok?'Demo check passed · '+el('Ref').selectedOptions[0].text+'. Review before use.':'On hold · '+(i?'Check the accepted end of '+steps[i-1][0]+' and match the new scene.':'Review the arrival image and walking direction first.')+' '+role+'.'}
+ status()
+ }
+ el('Ref').onchange=e=>{p.refs[p.i]=e.target.value;p.ready.fill(false,p.i);draw()};
+ el('Easy').onclick=()=>{adv=false;draw()};el('Adv').onclick=()=>{adv=true;draw()};
+ el('Close').onclick=()=>d.close();el('Save').onclick=()=>{(v.flowPlans??={})[key]=p;d.close();cwAssistGenMode(adv)};
+ d.onclose=()=>d.remove();draw();d.showModal()
+}
+function storyLink(){if(!/^#episode-context-(easy|advanced)$/.test(location.hash))return;if(S.persona!=='creator')choosePersona('creator');cwEpGo('edit','project-aurora','ep-2');storyFlow(location.hash.endsWith('advanced'))}
+
 function wanEntry(){
  const p=wanPlanRead();
  return '<button type="button" class="ipLaunch wanOpen" aria-haspopup="dialog">Wan 3.0 · Plan smoother transitions ›<small>'+(p?p.summary+' · Review only':'AI Director · Up to 30 s per sequence')+' · Demo</small></button>'
@@ -580,7 +661,7 @@ function wanOpen(advanced){
  </style>
  <header><b>✦ AI Director</b><div class="wpRow"><button id="wpEasy">Easy</button><button id="wpAdv">Advanced</button></div></header>
  <h2 id="wpTitle">Wan 3.0 sequence planner</h2>
- <small>Naomi &amp; Ethan · Storyboard simulation · R6 review pending</small>
+ <small>Naomi &amp; Ethan · Storyboard simulation · R6 rejected for full reuse</small>
  <label>Example scene<select id="wpScene"><option value="walk">Rainy arrival · 30 s visual study</option><option value="pilot">EP02 pilot · 13.560 s dialogue</option><option value="talk">Long conversation · 30 s of audio</option></select></label>
  <section id="wpControls"><small>QwenCloud · wan3.0-video · Reference mode · 720p · 9:16</small>
  <div class="wpGrid"><label>Sequence limit<select id="wpCap"><option>15</option><option>20</option><option>25</option><option>30</option></select></label>
@@ -590,7 +671,7 @@ function wanOpen(advanced){
  <article aria-live="polite"><div class="wpRow"><strong id="wpCalls"></strong><span id="wpJoins"></span></div><div id="wpTrack"></div><div id="wpReason"></div><small id="wpStats"></small></article>
  <output id="wpNote"></output>
  <small>Plan only. No upload, charge or change to the approved edit. Longer takes still need motion and identity review.</small>
- <footer><button id="wpCancel">Cancel</button><button id="wpSave">Save review plan</button></footer>`;
+ <button id="wpContext">Review story &amp; continuity ›</button><footer><button id="wpCancel">Cancel</button><button id="wpSave">Save review plan</button></footer>`;
  document.body.append(d);const el=x=>d.querySelector('#wp'+x);
  function draw(){
  el('Easy').setAttribute('aria-pressed',!advanced);el('Adv').setAttribute('aria-pressed',advanced);el('Controls').hidden=!advanced;
@@ -608,7 +689,7 @@ function wanOpen(advanced){
  }
  d.onchange=()=>{p.scene=el('Scene').value;p.cap=+el('Cap').value;p.clip=+el('Clip').value;p.camera=el('Camera').value;draw()};
  el('Easy').onclick=()=>{advanced=false;draw()};el('Adv').onclick=()=>{advanced=true;draw()};
- el('Cancel').onclick=()=>d.close();el('Save').onclick=()=>{(v31init().wanPlans??={})[key]={...p,advanced};d.close();cwAssistGenMode(advanced)};
+ el('Context').onclick=()=>{d.close();storyFlow(advanced)};el('Cancel').onclick=()=>d.close();el('Save').onclick=()=>{(v31init().wanPlans??={})[key]={...p,advanced};d.close();cwAssistGenMode(advanced)};
  d.onclose=()=>d.remove();draw();d.showModal()
 }
 document.addEventListener('click',e=>{if(e.target.closest('.wanOpen'))wanOpen(!!v31init().detail)});
@@ -707,7 +788,7 @@ function lsOpen(adv,example=false){
  <div id="lsCompare"><label>Video model<select id="lsPick"><option value="auto">AI Director · Best compatible</option><option>Demo A</option><option>Demo B</option><option>Demo C</option></select></label>
  <small>Demo A · Direct audio when verified<br>Demo B · Text to speech only<br>Demo C · Separate paid sync required</small></div>
  <output aria-live="polite"></output>
- <small>HappyWan R4 followed both speakers but timing drift remains. Wan 3.0 R6 pending. Kling needs a separate check. Examples simulate capabilities only. No files sent or credits used.</small></div>
+ <small>HappyWan R4 followed both speakers but timing drift remains. R6 rejected for continuity. Kling needs a separate check. Examples simulate capabilities only. No files sent or credits used.</small></div>
  <footer><button data-cancel>Cancel</button><button data-apply></button></footer>`;
  document.body.append(d);
  const el=x=>d.querySelector(x);
@@ -1276,7 +1357,7 @@ function cwAssistGenConfirm(){
 function cwAssistGenPanel(){
  const g=cwAssistGenState(),adv=v31init().detail,q=g.quote&&g.quote.adv===!!adv?g.quote:null,r=g.last;
  let h='<section class="cw-gen-panel" aria-label="Generation review"><div class="row between"><strong>Generate media</strong><span class="v31-muted">Demo credits: '+g.balance.toLocaleString()+'</span></div>';
- h+=ipEntry(ipGet(),adv)+repairEntry();const syncOn=v31init().mode!=='webtoon'&&lsRead().use;if(v31init().mode!=='webtoon')h+=wanEntry()+lsEntry(adv);
+ h+=ipEntry(ipGet(),adv)+repairEntry();const syncOn=v31init().mode!=='webtoon'&&lsRead().use;if(v31init().mode!=='webtoon')h+='<button type="button" class="ipLaunch storyOpen" onclick="storyFlow(!!v31init().detail)">Story &amp; continuity ›<small>Episode context · Review each handoff</small></button>'+wanEntry()+lsEntry(adv);
  if(adv)h+='<div class="cw-gen-grid">'+(syncOn?'<small>Model and voice managed by Direct lip-sync</small>':cwAssistGenSelect('Video model','video',['Wan (default)','Wan 3.0 · Plan only','Kling','Seedance 2.5 Flash (demo)'])+cwAssistGenSelect(v31init().mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model','voice',['ElevenLabs (default)','Gemini TTS']))+cwAssistGenSelect('Video resolution','resolution',['480p','720p','1080p'])+cwAssistGenSelect('Cinematic direction','direction',['AI-directed sequence (default)','Shot-by-shot controls'])+'</div><div class="v31-muted">Overrides apply to matching tasks only. Seedance is planned, not a connected provider.</div>';
  else h+='<div class="v31-muted">AI plans coherent scenes and flexible camera motion while preserving approved characters, story, and references. Chooses the required images, motion, voice and assembly.</div>';
  if(v31init().mode==='drama')h+=cwFbEntry(adv);
@@ -3472,4 +3553,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fb-open]')
 function link(){if(/^#fallback-(easy|advanced)$/.test(location.hash))openPilot(location.hash.endsWith('advanced'))}
 window.addEventListener('hashchange',link);link()
 })();
-</script><script>window.addEventListener('hashchange',ipLink);ipLink();window.addEventListener('hashchange',lsLink);lsLink();window.addEventListener('hashchange',repairLink);repairLink();window.addEventListener('hashchange',wanLink);wanLink()</script></body></html>
+</script><script>window.addEventListener('hashchange',ipLink);ipLink();window.addEventListener('hashchange',lsLink);lsLink();window.addEventListener('hashchange',repairLink);repairLink();window.addEventListener('hashchange',wanLink);wanLink();window.addEventListener('hashchange',storyLink);storyLink()</script></body></html>
