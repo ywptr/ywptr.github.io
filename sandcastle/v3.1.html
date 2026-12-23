@@ -533,7 +533,60 @@ function ipOpen(initial,advanced,save){
  };
  d.onclose=()=>d.remove();paint();d.showModal()
 }
-document.addEventListener('click',e=>{if(e.target.closest('.cw-gen-panel .ipLaunch'))ipOpen(ipGet(),!!v31init().detail,ipSave)});
+document.addEventListener('click',e=>{if(e.target.closest('.cw-gen-panel .ipLaunch:not(.lsOpen)'))ipOpen(ipGet(),!!v31init().detail,ipSave)});
+function lsRead(){return v31init().syncPicks?.[cwProdScope().episode||'_']||{use:false,n:2,test:'pending',pick:'auto'}}
+function lsRoute(p,adv){
+ const match=p.test==='dual'||p.test==='single'&&p.n===1;
+ const model=adv&&p.pick!=='auto'?p.pick:match?'Demo A':'';
+ const ok=match&&model==='Demo A';
+ return {ok,model,reason:ok?'Direct WAV input · '+(p.n===2?'Mapped speaker turns':'One speaker')+' · No extra sync fee':model==='Demo B'?'Generates new speech only.':model==='Demo C'?'Requires a separate paid lip-sync pass.':p.test==='single'?'Only one speaker is supported. Two faces need verified speaker mapping.':'Direct audio and speaker mapping are unverified.'}
+}
+function lsEntry(adv){
+ const p=lsRead(),r=lsRoute(p,adv);
+ return '<button type="button" class="ipLaunch lsOpen" aria-haspopup="dialog">Existing audio · Direct lip-sync ›<small>'+(p.use?(r.ok?r.model+' · WAV locked':'Review required'):'Check models before generation')+' · Demo</small></button>'
+}
+function lsOpen(adv,example=false){
+ document.querySelector('#lsDialog')?.close();
+ const p=example?{use:true,n:2,test:'pending',pick:'auto'}:{...lsRead()};
+ const d=document.createElement('dialog');d.id='lsDialog';d.setAttribute('aria-labelledby','lsTitle');
+ d.innerHTML=`<style>
+ #lsDialog{box-sizing:border-box;width:min(530px,94vw);max-height:90dvh;overflow:auto;border:0;border-radius:18px;color:#302347;background:white;padding:21px;font:14px/1.5 system-ui;box-shadow:0 24px 80px #29164538}
+ #lsDialog::backdrop{background:#180d3266}#lsDialog header,#lsDialog footer{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+ #lsDialog h2{font-size:21px;margin:9px 0}#lsDialog label{display:block;margin:12px 0;font-weight:600}
+ #lsDialog select,#lsDialog button{font:inherit;border-radius:9px;padding:8px;border:1px solid #ddd5ed;background:white;color:#432872}
+ #lsDialog select{display:block;width:100%;margin-top:5px;box-sizing:border-box;font-weight:400}
+ #lsDialog button{cursor:pointer;padding:8px 13px;font-weight:650}#lsDialog [aria-pressed=true],#lsDialog [data-apply]{background:#7033b6;color:white}
+ #lsDialog output{display:block;padding:13px;border-radius:12px;background:#fff3da;margin:14px 0}#lsDialog output.pass{background:#e1f8ef;color:#124c40}
+ #lsDialog small{display:block;color:#645b75;font-size:12px;margin:7px 0}
+ </style><header><b>✦ AI Director · Simulation</b><div><button data-easy>Easy</button> <button data-adv>Advanced</button></div></header>
+ <h2 id="lsTitle">Lip-sync from existing audio</h2>
+ <label><input type="checkbox" id="lsUse"> Keep approved dialogue and timing</label>
+ <div id="lsBody"><b>ElevenLabs · EP02 audio example</b>
+ <small id="lsCast"></small>
+ <label>Dialogue example<select id="lsCount"><option value="2">Naomi + Ethan · alternating turns</option><option value="1">Ethan only · one line</option></select></label>
+ <label>Simulate provider check<select id="lsTest"><option value="pending">No verified model yet</option><option value="single">Demo A · One speaker only</option><option value="dual">Demo A · Speaker mapping verified</option></select></label>
+ <div id="lsCompare"><label>Video model<select id="lsPick"><option value="auto">AI Director · Best compatible</option><option>Demo A</option><option>Demo B</option><option>Demo C</option></select></label>
+ <small>Demo A · Direct audio when verified<br>Demo B · Text to speech only<br>Demo C · Separate paid sync required</small></div>
+ <output aria-live="polite"></output>
+ <small>HappyWan / Wan and Kling await endpoint checks. Examples simulate capabilities only. No files sent or credits used.</small></div>
+ <footer><button data-cancel>Cancel</button><button data-apply></button></footer>`;
+ document.body.append(d);
+ const el=x=>d.querySelector(x);
+ function draw(){
+ const r=lsRoute(p,adv);el('[data-easy]').setAttribute('aria-pressed',!adv);el('[data-adv]').setAttribute('aria-pressed',adv);
+ el('#lsUse').checked=p.use;el('#lsBody').hidden=!p.use;el('#lsCount').value=p.n;el('#lsTest').value=p.test;el('#lsPick').value=p.pick;el('#lsCompare').hidden=!adv;
+ el('#lsCast').textContent=p.n===2?'13.560 s · Naomi · Velora / Ethan · Rafandra. Keep the 3 s laptop pause. Rina and Arya stay silent.':'Ethan · Rafandra. Only Ethan speaks in this excerpt.';
+ el('output').className=r.ok?'pass':'';el('output').textContent=(r.ok?'Recommended · Demo A. ':'Video on hold. ')+r.reason+(r.ok?' Preserve the master recording. Review mouth timing before production.':' Keep the recording and save progress. No automatic switch.');
+ el('[data-apply]').textContent=!p.use?'Remove audio requirement':r.ok?'Apply demo model':'Save for review'
+ }
+ d.onchange=()=>{p.use=el('#lsUse').checked;p.n=+el('#lsCount').value;p.test=el('#lsTest').value;p.pick=el('#lsPick').value;draw()};
+ el('[data-easy]').onclick=()=>{adv=false;draw()};el('[data-adv]').onclick=()=>{adv=true;draw()};el('[data-cancel]').onclick=()=>d.close();
+ el('[data-apply]').onclick=()=>{const v=v31init();(v.syncPicks??={})[cwProdScope().episode||'_']=p;d.close();cwAssistGenMode(adv)};
+ d.onclose=()=>d.remove();draw();d.showModal()
+}
+document.addEventListener('click',e=>{if(e.target.closest('.lsOpen'))lsOpen(!!v31init().detail)});
+function lsLink(){if(!/^#direct-lipsync-(easy|advanced)$/.test(location.hash))return;if(S.persona!=='creator')choosePersona('creator');cwEpGo('edit','project-aurora','ep-2');lsOpen(location.hash.endsWith('advanced'),true)}
+
 function ipLink(){
  if(!/^#(?:image-models|seedance-check)-(easy|advanced)$/.test(location.hash))return;document.querySelector('#ipDialog[open]')?.close();
  if(S.persona!=='creator')choosePersona('creator');
@@ -1044,12 +1097,15 @@ function cwAssistGenQuote(op=''){
   if(!idea){g.error='Describe your idea first, or send a message to the assistant.';render();return;}
   const t=idea.toLowerCase(),adv=!!v.detail,web=v.mode==='webtoon';
   const kind=op==='preview'?'Visual preview':op==='full'?(web?'Webtoon episode':'Micro-drama episode'):/episode|serial|series|cerita|story|script|naskah|drama/.test(t)?(web?'Webtoon episode':'Micro-drama episode'):/voice|suara|narasi|dialogue/.test(t)?'Voice':/image|gambar|poster|thumbnail|panel/.test(t)?'Image':/video|clip|shot|adegan/.test(t)?'Video clip':(web?'Webtoon episode':'Micro-drama episode');
+  if(!web&&lsRead().use&&kind==='Voice'){g.quote=null;g.error='Approved WAV locked. Choose a video clip or episode to use the existing recording.';render();return}
+  const lp=lsRead(),direct=lp.use&&!web&&['Micro-drama episode','Video clip'].includes(kind),lr=lsRoute(lp,adv);
+  if(direct&&(!lr.ok||lp.n===1&&kind==='Micro-drama episode')){g.quote=null;g.error='Direct lip-sync · '+(!lr.ok?lr.reason:'Single-speaker excerpt only. Check both speakers for the episode.');render();return}
   const selectedVoiceEp=v31StoryState().episodes.find(e=>e.id===v31StoryState().selected);
   if(selectedVoiceEp&&['Voice','Micro-drama episode'].includes(kind)&&vcFor(selectedVoiceEp).some(x=>x.on&&!x.profile)){
     g.quote=null;g.error='Locked voice missing. Review the speaker in Character Bible before quoting dialogue. Visual previews remain available.';render();return
   }
   const lockedVoices=selectedVoiceEp?vcFor(selectedVoiceEp).filter(x=>x.on&&x.profile):[];
-  const budget=kind==='Micro-drama episode'&&v.mode==='drama'?apGet():null; const ip=ipGet(),picked=ipRank(ip).item,img=picked.name,vid=adv?g.video:'Wan',voice=lockedVoices.length?'ElevenLabs · '+lockedVoices.map(x=>x.profile.label+' v'+x.rev).join(', ')+' (locked)':adv?g.voice:'ElevenLabs',res=budget&&parseInt(budget.min)>parseInt(adv?g.resolution:'720p')?budget.min:adv?g.resolution:'720p';
+  const budget=kind==='Micro-drama episode'&&v.mode==='drama'?apGet():null; const ip=ipGet(),picked=ipRank(ip).item,img=picked.name,vid=direct?lr.model+' · direct WAV':adv?g.video:'Wan',voice=lockedVoices.length?'ElevenLabs · '+lockedVoices.map(x=>x.profile.label+' v'+x.rev).join(', ')+' (locked)':adv?g.voice:'ElevenLabs',res=budget&&parseInt(budget.min)>parseInt(adv?g.resolution:'720p')?budget.min:adv?g.resolution:'720p';
   const ic=picked.cr,vc=(vid.includes('Seedance')?46:vid.includes('Kling')?42:32)*(res==='1080p'?1.5:1),lines=[];
   const reuse=kind.endsWith(' episode')&&budget?.reuse!==false?cwReusable():[],frames=budget&&!budget.reuse?6:reuse.includes('Images')?4:6;
   if(kind==='Visual preview')lines.push(['Character & scene references',img,ic*2]);
@@ -1058,6 +1114,7 @@ function cwAssistGenQuote(op=''){
   else if(kind==='Image')lines.push(['1 image',img,ic]);
   else if(kind==='Voice')lines.push(['Voice generation',voice,18]);
   else lines.push(['5s motion clip',vid,vc*5]);
+  if(direct){const ix=lines.findIndex(l=>l[0]==='Dialogue / voice');const row=['Approved dialogue','ElevenLabs WAV · locked',0];if(ix<0)lines.push(row);else lines[ix]=row}
   const imageWork=['Visual preview','Micro-drama episode','Webtoon episode','Image'].includes(kind);
   if((ipCheck(ip)||vid.includes('Seedance')&&!ip.portrait||ip.portrait&&ip.assetSource==='place'&&!(kind==='Image'&&ip.task===2))&&(imageWork||kind==='Video clip')){g.quote=null;g.error='Portrait check · '+(ipCheck(ip)||'Check all Seedance references in the AI Director panel first.');render();return}
   if(imageWork&&kind!=='Image'){
@@ -1079,8 +1136,8 @@ function cwAssistGenConfirm(){
 function cwAssistGenPanel(){
  const g=cwAssistGenState(),adv=v31init().detail,q=g.quote&&g.quote.adv===!!adv?g.quote:null,r=g.last;
  let h='<section class="cw-gen-panel" aria-label="Generation review"><div class="row between"><strong>Generate media</strong><span class="v31-muted">Demo credits: '+g.balance.toLocaleString()+'</span></div>';
- h+=ipEntry(ipGet(),adv);
- if(adv)h+='<div class="cw-gen-grid">'+cwAssistGenSelect('Video model','video',['Wan (default)','Kling','Seedance 2.5 Flash (demo)'])+cwAssistGenSelect(v31init().mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model','voice',['ElevenLabs (default)','Gemini TTS'])+cwAssistGenSelect('Video resolution','resolution',['480p','720p','1080p'])+cwAssistGenSelect('Cinematic direction','direction',['AI-directed sequence (default)','Shot-by-shot controls'])+'</div><div class="v31-muted">Overrides apply to matching tasks only. Seedance is planned, not a connected provider.</div>';
+ h+=ipEntry(ipGet(),adv);const syncOn=v31init().mode!=='webtoon'&&lsRead().use;if(v31init().mode!=='webtoon')h+=lsEntry(adv);
+ if(adv)h+='<div class="cw-gen-grid">'+(syncOn?'<small>Model and voice managed by Direct lip-sync</small>':cwAssistGenSelect('Video model','video',['Wan (default)','Kling','Seedance 2.5 Flash (demo)'])+cwAssistGenSelect(v31init().mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model','voice',['ElevenLabs (default)','Gemini TTS']))+cwAssistGenSelect('Video resolution','resolution',['480p','720p','1080p'])+cwAssistGenSelect('Cinematic direction','direction',['AI-directed sequence (default)','Shot-by-shot controls'])+'</div><div class="v31-muted">Overrides apply to matching tasks only. Seedance is planned, not a connected provider.</div>';
  else h+='<div class="v31-muted">AI plans coherent scenes and flexible camera motion while preserving approved characters, story, and references. Chooses the required images, motion, voice and assembly.</div>';
  if(v31init().mode==='drama')h+=cwFbEntry(adv);
  if(g.error)h+='<p role="alert" class="cw-gen-error">'+v31escape(g.error)+'</p>';
@@ -3142,4 +3199,4 @@ document.addEventListener('click',e=>{const b=e.target.closest('[data-fb-open]')
 function link(){if(/^#fallback-(easy|advanced)$/.test(location.hash))openPilot(location.hash.endsWith('advanced'))}
 window.addEventListener('hashchange',link);link()
 })();
-</script><script>window.addEventListener('hashchange',ipLink);ipLink()</script></body></html>
+</script><script>window.addEventListener('hashchange',ipLink);ipLink();window.addEventListener('hashchange',lsLink);lsLink()</script></body></html>
