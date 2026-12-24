@@ -2999,7 +2999,7 @@ function cwPanelSync(){
  page.querySelectorAll('[data-cw-create-depth]').forEach(b=>{const active=(b.dataset.cwCreateDepth==='advanced')===!!f.advanced;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));b.onclick=()=>{f.advanced=b.dataset.cwCreateDepth==='advanced';cwPanelSync();syncContext();if(f.step===2)renderStep(2);};});const mh=page.querySelector('#cw-create-mode-help');if(mh)mh.textContent=f.advanced?'Review AI Director recommendations and change any setting. Demo only.':'Default · describe your idea or references; the assistant recommends the workflow and models.';
  const settings=page.querySelector('#cw-start-models');
  page.querySelector('[data-ap-open]')?.remove();
- if(f.mode==='drama'){settings.insertAdjacentHTML('beforebegin',apBtn(apGet(f)));page.querySelector('[data-ap-open]').onclick=()=>apEdit(apGet(f),f.advanced,next=>{f.budget=next;cwPanelSync()})}
+ if(f.mode){settings.insertAdjacentHTML('beforebegin',apBtn(apGet(f)));page.querySelector('[data-ap-open]').onclick=()=>apEdit(apGet(f),f.advanced,next=>{f.budget=next;cwPanelSync()})}
  page.querySelector('.cw-create-modebar .ipLaunch')?.remove();
  const choice=f.ip|| (f.kind==='series'?ipBase(apGet(f).i,f.mode==='webtoon'):v31init().ipDefault||ipBase(apGet(f).i,f.mode==='webtoon'));
  settings.insertAdjacentHTML('beforebegin',ipEntry(choice,f.advanced));
@@ -3170,7 +3170,7 @@ function finish(){
   v.episodeStartBriefs=v.episodeStartBriefs||{};v.episodeStartBriefs[ep.id]={draft,route:f.route,references:f.refName?[{name:f.refName,role:f.refRole,rightsConfirmed:f.rights}]:[]};
   if(draft){const a=v.assistant||(v.assistant={draft:'',messages:[]});a.messages.push(...f.chat.messages.map(m=>({role:m.role,text:m.text})));if(f.chat.input.trim())a.messages.push({role:'assistant',text:'Unsent setup note retained: '+f.chat.input});if(a.draft.trim())a.messages.push({role:'assistant',text:'Previous unsent brief retained for your reference: '+a.draft});a.draft=(ep.title+' · '+draft).slice(0,2500);a.messages.push({role:'assistant',text:'Episode brief prepared for '+ep.title+'. Approved series details and existing episode content have not been replaced.'});}
  }
- if(f.mode==='drama'&&f.budget){const v=v31init();if(f.kind==='series')v.apDefault=f.budget;else(v.apEpisodes??={})[v31StoryState().selected]=f.budget;cwAssistGenState().quote=null}
+ if(f.budget){const v=v31init();if(f.kind==='series')v.apDefault=f.budget;else(v.apEpisodes??={})[v31StoryState().selected]=f.budget;cwAssistGenState().quote=null}
  if(f.ip){if(isSeries)v31init().ipDefault=f.ip;else (v31init().ipPicks??={})[v31StoryState().selected]=f.ip;cwAssistGenState().quote=null}
  if(f.advanced){const g=cwAssistGenState();Object.assign(g,f.preferences||{});g.quote=null;}
  delete drafts[f.key];f=null;S.page='Works';S.modal='';S.drawer=false;cwPhone=draft?'Chat':'Editor';cwWide='Split';render();
@@ -3863,6 +3863,8 @@ body.cw-guided-open{overflow:hidden}
   p.name=state.title||p.name;p.mode=state.format==='webtoon'?'webtoon':'drama';p.guidedFormat=state.format;S.cwGuidedProjects[id]=cleanState(state);
   const v=S.v31ProjectState[id]||{space:'story',panel:'space',mode:p.mode,detail:false,easyTab:'assistant',stage:0,refs:false,previous:false,version:1,results:{},prompts:{},storyboards:[],clips:[]};
   const episodes=(state.episodes||[]).map((e,i)=>{const n=i+1,own=e.saved||{},w=e.working||{};const value={id:'ep-'+n,title:e.title||'Episode '+n,summary:own.detail||w.detail||'',dialogue:own.script||w.script||'',revision:Math.max(1,e.revision||0),status:'Draft',continuity:own.continuity||w.continuity||''};if(e.saved)value.qaSaved={title:value.title,summary:own.detail||'',dialogue:own.script||'',revision:value.revision};return value});
+  window.CWGuidedReviewScope={project:id,episode:episodes[state.episode||0]?.id||'ep-1',rev:episodes[state.episode||0]?.revision||1};
+  if(state.productionBudget){const b=state.productionBudget,base={min:'Auto',retry:1,reuse:true,takes:1,scene:0,focus:'Auto',camera:'Guided'},tier=b.tier==='economy'?0:b.tier==='premium'?3:1;v.apDefault={...base,i:tier,max:b.cap,reviewBudget:b,chosen:b.chosen};v.apEpisodes??={};(state.episodes||[]).forEach((e,i)=>{const eb=e.productionBudget||b;v.apEpisodes['ep-'+(i+1)]={...base,i:eb.tier==='economy'?0:eb.tier==='premium'?3:1,max:eb.cap,reviewBudget:eb,chosen:eb.chosen};try{const k='cw.episode-budget.v2:'+JSON.stringify([id,'ep-'+(i+1)]);if(!localStorage.getItem(k))localStorage.setItem(k,JSON.stringify(eb))}catch{}})}
   v.storyFlow={preset:'',premise:state.idea||'',objective:state.direction?.text||'',selected:episodes[state.episode||0]?.id||null,serial:episodes.length,episodes};
   v.episodePlans={};(state.episodes||[]).forEach((e,i)=>{if(e.prep)v.episodePlans['ep-'+(i+1)]={episodeRevision:e.prep.source,storyboards:[{name:'Storyboard 1',prompt:e.prep.text}],revision:e.prep.rev}});
   v.assistant={draft:state.unsent||'',messages:(state.chat||[]).map(m=>({role:m.role,text:m.text}))};v.guidedLocal=cleanState(state);S.v31ProjectState[id]=v;
@@ -3982,5 +3984,5 @@ function kfOpen(adv=false,works=false){
  d.onclose=()=>{stop();d.remove()};draw();d.showModal()
 }
 function kfLink(){if(!/^#keyframes-(easy|advanced)$/.test(location.hash))return;if(S.persona!=='creator')choosePersona('creator');window.cwGuidedOpen({keyframeDemo:true,depth:location.hash.endsWith('advanced')?'advanced':'easy'})}
-window.addEventListener('hashchange',kfLink);kfLink();
-</script></body></html>
+// Keyframe deep link is handled by the new-tab review integration.
+</script><link rel="stylesheet" href="cw-budget.css"><script src="cw-budget.js"></script><script src="cw-review-bridge.js"></script></body></html>
