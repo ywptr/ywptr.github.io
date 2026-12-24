@@ -3855,7 +3855,7 @@ body.cw-guided-open{overflow:hidden}
   else {S.page=r.returnPage==='Create Series'?'Home':r.returnPage||'Home';S.drawer=false;S.modal='';render();window.scrollTo(0,0)}
  }
  window.cwGuidedOpen=function(options={},id=null){
-  if(frame)return;options={uiLang:document.documentElement.lang,...options};
+  if(frame)return;const requestedLang=new URLSearchParams(location.search).get('lang');options={uiLang:requestedLang==='id'||requestedLang==='en'?requestedLang:document.documentElement.lang,...options};
   const state=id?S.cwGuidedProjects?.[id]:(Object.keys(options).some(k=>k!=='uiLang')?null:pending);
   if(id&&!state)return;
   run={id,options,state:state||null,ready:false,returnPage:S.page,returnHash:location.hash==='#create-series'?'':location.hash};
