@@ -369,7 +369,7 @@ function crStatus(){const r=crRead().result;return ['reuse','raise'].includes(r)
 function crRow(project,ep){
  if(project!=='project-aurora'||ep?.id!=='ep-2'||(ep.revision||1)!==1||ep.status==='Published')return '';
  const done=crStatus();
- return '<div class="crCheckpoint"><small>EP02 · '+(done?'Complete · '+(done==='raise'?20:16)+' cr unused':'Paused · 2/3 saved · 60 cr left')+'</small><button type="button" data-resume-ep>'+ (done?'View receipt':'Resume Production')+'</button></div>'
+ return '<div class="crCheckpoint"><small>EP02 · '+(done?'Complete · '+(done==='raise'?20:16)+' cr unused':'Paused · 2/3 saved · 60 cr left')+'</small><button type="button" onclick="kfOpen(!!v31init().detail,true)">Keyframe plan</button><button type="button" data-resume-ep>'+ (done?'View receipt':'Resume Production')+'</button></div>'
 }
 function crWorks(){
  if(S.persona!=='creator')choosePersona('creator');
@@ -694,7 +694,7 @@ function storyFlow(adv){
  #flowReview [hidden]{display:none}
  </style>
  <header><b>✦ AI Director · EP02 demo</b><div><button id="sfEasy">Easy</button> <button id="sfAdv">Advanced</button></div></header>
- <h2 id="sfTitle">Story &amp; continuity</h2><button id="sfArc">Series Story Arc ›</button>
+ <h2 id="sfTitle">Story &amp; continuity</h2><button id="sfArc">Series Story Arc ›</button> <button id="sfKf">Keyframes &amp; asset reuse ›</button>
  <small>Naomi &amp; Ethan · Bagaimana Kalau Gagal Lagi? · 60 s</small>
  <details><summary>Full story · context only</summary><p>In rainy Bali, two friends walk to Tamarind House and order by the window. Ethan fears another rejection. Naomi encourages him to try again. He sends the application. Over their meal he remembers the New Year’s service. The invitation leads to a reflection on trusting tomorrow.</p>
  <small>Opening title over motion → 17 locked lines · 10.500–52.671 s → two black slides ending with Beyond What I See. Event details in the caption. Original script reconciliation pending.</small></details>
@@ -735,7 +735,7 @@ function storyFlow(adv){
  function status(){const ok=!reason&&p.ready[i];el('Save').textContent=ok?'Save review plan':'Save on hold';const out=d.querySelector('output');out.className=ok?'clear':'';out.textContent=reason?'Blocked · '+reason:ok?'Demo check passed · '+el('Ref').selectedOptions[0].text+'. Review before use.':'On hold · '+(i?'Check the accepted end of '+steps[i-1][0]+' and match the new scene.':'Review the arrival image and walking direction first.')+' '+role+'.'}
  status()
  }
- el('Arc').onclick=()=>{d.close();seriesArc(adv,true)};el('Ref').onchange=e=>{p.refs[p.i]=e.target.value;p.ready.fill(false,p.i);draw()};
+ el('Kf').onclick=()=>{d.close();kfOpen(adv)};el('Arc').onclick=()=>{d.close();seriesArc(adv,true)};el('Ref').onchange=e=>{p.refs[p.i]=e.target.value;p.ready.fill(false,p.i);draw()};
  el('Easy').onclick=()=>{adv=false;draw()};el('Adv').onclick=()=>{adv=true;draw()};
  el('Close').onclick=()=>d.close();el('Save').onclick=()=>{(v.flowPlans??={})[key]=p;d.close();cwAssistGenMode(adv)};
  d.onclose=()=>d.remove();draw();d.showModal()
@@ -1526,7 +1526,7 @@ function cwAssistGenConfirm(){
 function cwAssistGenPanel(){
  const g=cwAssistGenState(),adv=v31init().detail,q=g.quote&&g.quote.adv===!!adv?g.quote:null,r=g.last;
  let h='<section class="cw-gen-panel" aria-label="Generation review"><div class="row between"><strong>Generate media</strong><span class="v31-muted">Demo credits: '+g.balance.toLocaleString()+'</span></div>';
- h+=ipEntry(ipGet(),adv)+repairEntry();const syncOn=v31init().mode!=='webtoon'&&lsRead().use;if(v31init().mode!=='webtoon')h+='<button type="button" class="ipLaunch storyOpen" onclick="storyFlow(!!v31init().detail)">Story &amp; continuity ›<small>Episode context · Review each handoff</small></button>'+wanEntry()+lsEntry(adv);
+ h+=ipEntry(ipGet(),adv)+repairEntry();const syncOn=v31init().mode!=='webtoon'&&lsRead().use;if(v31init().mode!=='webtoon')h+='<button type="button" class="ipLaunch storyOpen" onclick="storyFlow(!!v31init().detail)">Story &amp; continuity ›<small>Episode context · Review each handoff</small></button><button type="button" class="ipLaunch storyOpen" onclick="kfOpen(!!v31init().detail)">Keyframes &amp; asset reuse ›<small>Review sources · Preview timing</small></button>'+wanEntry()+lsEntry(adv);
  if(adv)h+='<div class="cw-gen-grid">'+(syncOn?'<small>Model and voice managed by Direct lip-sync</small>':cwAssistGenSelect('Video model','video',['Wan (default)','Wan 3.0 · Plan only','Kling','Seedance 2.5 Flash (demo)'])+cwAssistGenSelect(v31init().mode==='webtoon'?'Trailer voice-over (optional)':'Voice-over model','voice',['ElevenLabs (default)','Gemini TTS']))+cwAssistGenSelect('Video resolution','resolution',['480p','720p','1080p'])+cwAssistGenSelect('Cinematic direction','direction',['AI-directed sequence (default)','Shot-by-shot controls'])+'</div><div class="v31-muted">Overrides apply to matching tasks only. Seedance is planned, not a connected provider.</div>';
  else h+='<div class="v31-muted">AI plans coherent scenes and flexible camera motion while preserving approved characters, story, and references. Chooses the required images, motion, voice and assembly.</div>';
  if(v31init().mode==='drama')h+=cwFbEntry(adv);
@@ -2527,7 +2527,7 @@ function cwCreditBilling(whiteLabel){return cwPricingPage(whiteLabel)}
 function cwReusePanel(a){if(!a||!cwCreditEligible())return '';const w=cwWallet(),ps=v31ProjectIndexState(),projects=ps.projects;let target=projects.find(p=>p.id===w.target)||projects[0];if(!target)return '';const linked=w.links.filter(x=>x.assetId===a.id&&x.target===target.id),source=a.source==='upload'?'Local artifact (rights unverified)':'Example workspace asset';
 return '<div class="cw-payload"><strong>Reuse in another episode or story</strong><p class="cw-muted">'+esc(source)+' · pin version v'+a.version+'. Pure reuse does not invoke generation. Story-specific canon remains separate.</p><label class="cw-label" for="cw-credit-reuse-target">Target work</label><select id="cw-credit-reuse-target">'+projects.map(p=>'<option value="'+esc(p.id)+'" '+(p.id===target.id?'selected':'')+'>'+esc(p.name)+'</option>').join('')+'</select><div style="margin-top:10px">'+B(a.source==='upload'?'Reuse requires rights review':linked.some(x=>x.version===a.version)?'Already linked · v'+a.version:'Link pinned version to work','cw-credit-reuse','primary')+'</div>'+linked.map(x=>'<div class="cw-link-row">Linked to '+esc(target.name)+' · pinned v'+x.version+' · 0 generation credits</div>').join('')+'<div class="cw-muted" style="margin-top:8px">Demo bindings are isolated by sample wallet. Real backend must validate access, ownership, rights and version; no cross-tenant reuse.</div></div>'}
 function cwProposalKey(ep){return (v31ProjectIndexState().active||'example')+':'+ep.id+':'+ep.revision}
-function cwProductionProposal(ep,plan){const w=cwWallet(),key=cwProposalKey(ep),r=w.proposals[key],ready=!!plan?.ready;const cost=r?r.cost:cwEstimate(),quality=r?r.quality:w.quality,duration=r?r.duration:w.duration;return '<div class="cw-production"><div class="row between"><h3>AI Director production proposal</h3>'+badge(r?'Simulated':'Estimate','grey')+'</div><p class="small muted">Prepare and validate detailed images and ambience before video generation. The director reuses existing references, chooses eligible providers, and animates only necessary shots.</p>'+(r?'<div class="cw-status-row"><span>✓ Prepared</span><span>✓ Production simulated</span><span>Ready for review</span></div>':cwSettings(w))+'<div class="line"></div>'+row('Episode',esc(ep.title))+row('Quality',cwQuality(quality)[1]+' · '+quality)+row('Target duration',duration+' seconds')+row('Estimated credits',fmt(cost))+row('Available credits',fmt(w.remaining))+(r?row('Demo credits consumed',fmt(r.cost)):'')+'<div class="cw-muted">Illustrative simulation only. Production budget is locked to this episode revision once approved. No media generated.</div>'+(r?'':B(ready?'Approve demo budget':'Prepare episode plan first','cw-credit-approve','primary','data-value="'+esc(key)+'" '+(ready?'':'disabled')))+'<details class="cw-payload"><summary>Optional production details</summary><p class="cw-muted">Retrieve workspace assets → detailed stills and ambience → visual animatic and quality check → selective motion → final assembly. Keep the chat as the main interaction; no mandatory per-step approvals inside the authorized cap.</p></details></div>'}
+function cwProductionProposal(ep,plan){const w=cwWallet(),key=cwProposalKey(ep),r=w.proposals[key],ready=!!plan?.ready;const cost=r?r.cost:cwEstimate(),quality=r?r.quality:w.quality,duration=r?r.duration:w.duration;return '<div class="cw-production"><div class="row between"><h3>AI Director production proposal</h3><button type="button" class="btn" onclick="kfOpen(!!v31init().detail)">Review keyframe demo</button>'+badge(r?'Simulated':'Estimate','grey')+'</div><p class="small muted">Prepare and validate detailed images and ambience before video generation. The director reuses existing references, chooses eligible providers, and animates only necessary shots.</p>'+(r?'<div class="cw-status-row"><span>✓ Prepared</span><span>✓ Production simulated</span><span>Ready for review</span></div>':cwSettings(w))+'<div class="line"></div>'+row('Episode',esc(ep.title))+row('Quality',cwQuality(quality)[1]+' · '+quality)+row('Target duration',duration+' seconds')+row('Estimated credits',fmt(cost))+row('Available credits',fmt(w.remaining))+(r?row('Demo credits consumed',fmt(r.cost)):'')+'<div class="cw-muted">Illustrative simulation only. Production budget is locked to this episode revision once approved. No media generated.</div>'+(r?'':B(ready?'Approve demo budget':'Prepare episode plan first','cw-credit-approve','primary','data-value="'+esc(key)+'" '+(ready?'':'disabled')))+'<details class="cw-payload"><summary>Optional production details</summary><p class="cw-muted">Retrieve workspace assets → detailed stills and ambience → visual animatic and quality check → selective motion → final assembly. Keep the chat as the main interaction; no mandatory per-step approvals inside the authorized cap.</p></details></div>'}
 function cwOptimizationBench(){return section('Image-first optimization · illustrative')+card('<div class="cw-grid3">'+stat('Baseline','82.5s','Sample generated video for a 60s episode')+stat('Optimized','52s','Detailed stills + selective motion')+stat('Potential motion saved','30.5s','Hypothetical; controlled retest required')+'</div><div class="note">Track all provider attempts, image reuse, billable input/output, creative acceptance and retries. Actual company billing and project logs are not published in this public prototype.</div>')}
 function cwCreditAction(act,value,el){if(!cwCreditEligible())return notify('Available in creator and end-customer preview only.');const w=cwWallet();if(act==='cw-credit-quality'){if(CW_CREDIT_QUALITIES.some(q=>q[0]===value))w.quality=value;render();return;}if(act==='cw-credit-topup-scroll'){document.getElementById('cw-credit-topup')?.scrollIntoView({behavior:'smooth'});return;}if(act==='cw-credit-topup'){w.remaining+=w.topup;w.topups+=w.topup;w.history.push({label:'Demo top-up',delta:w.topup});render();notify('Simulated credit addition only. No payment.');return;}if(act==='cw-credit-reuse'){const a=v31libraryState().items.find(x=>x.id===v31libraryState().selected);const target=v31ProjectIndexState().projects.find(p=>p.id===w.target);if(!a||!target)return notify('Select a work and asset.');if(a.source==='upload')return notify('Confirm rights and ownership in the real app before cross-story reuse.');if(w.links.some(x=>x.assetId===a.id&&x.target===target.id&&x.version===a.version))return notify('Pinned asset version is already linked.');w.links.push({assetId:a.id,target:target.id,version:a.version});render();notify('Sample reference linked without generation.');return;}
 if(act==='cw-credit-approve'){const v=v31init(),ss=v31StoryState(),ep=ss.episodes.find(x=>x.id===v.preparedEpisodeId);if(!ep||!v.episodePlans?.[ep.id]?.ready||cwProposalKey(ep)!==value)return notify('Prepare the current episode first.');if(w.proposals[value])return notify('This episode revision already has a demo approval.');const cost=cwEstimate();if(cost>w.remaining)return notify('Insufficient demo credits. Top up first.');w.remaining-=cost;w.used+=cost;w.proposals[value]={cost,quality:w.quality,duration:w.duration,opt:w.optimized};w.history.push({label:'Simulated episode production',delta:-cost});render();notify('Simulated budget accepted and credits debited. No provider call.');return;}}
@@ -3879,4 +3879,83 @@ body.cw-guided-open{overflow:hidden}
 })();
 </script><script>
 (function(){function openCreatorMemory(){if(location.hash==='#creator-preferences')cwPrefOpen()}window.addEventListener('hashchange',openCreatorMemory);openCreatorMemory()})();
+</script><style>
+#kfBoard{width:min(860px,95vw);max-height:91dvh;padding:0;border:0;border-radius:18px;background:#faf9fe;color:#2b2042;font:14px/1.5 system-ui;box-sizing:border-box}
+#kfBoard::backdrop{background:#20123488}
+#kfBoard *{box-sizing:border-box}
+#kfBoard section{padding:18px}
+#kfBoard :is(header,footer,.kr){display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between}
+#kfBoard header,#kfBoard footer{background:white;padding:13px 18px}
+#kfBoard :is(button,select){border:1px solid #dbd1ed;border-radius:9px;background:white;padding:9px;color:#56268a;font:600 13px system-ui;cursor:pointer;max-width:100%;white-space:normal}
+#kfBoard button[aria-pressed=true],#kfBoard .go{background:#7229b3;color:white}
+#kfBoard button:disabled{opacity:.5;cursor:default}
+#kfBoard small{display:block;color:#665a79;font-size:12px}
+#kfBoard h2{margin:0;font:750 22px/1.25 system-ui}
+#kfBoard .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:14px 0}
+#kfBoard .tiles button{text-align:left;padding:6px}
+#kfBoard .tiles svg{display:block;width:100%;border-radius:5px;margin-bottom:6px}
+#kfBoard article{background:white;padding:14px;border:1px solid #e4dded;border-radius:12px}
+#kfBoard label{display:block;margin:9px 0}
+#kfBoard .noteK{padding:10px;background:#f0e9ff;border-radius:9px;margin-top:10px}
+#kfBoard input{accent-color:#7229b3}
+@media(max-width:570px){#kfBoard .tiles{grid-template-columns:1fr 1fr}#kfBoard section{padding:10px}#kfBoard header,#kfBoard footer{padding:10px}}
+#kfBoard.running .tiles,#kfBoard.running .noteK,#kfBoard.running article :is(p,small,label,button),#kfBoard.running details{display:none}
+#kfBoard .largeK svg{display:block;width:100%;max-height:32vh;margin:12px auto}
+</style>
+<script>
+function kfOpen(adv=false,works=false){
+ document.querySelector('#kfBoard')?.close();
+ const d=document.createElement('dialog'),scope=works?{project:'project-aurora',episode:'ep-2',rev:1}:cwProdScope(),key='cw.kf.v1.'+JSON.stringify([S.persona,scope.project,scope.episode,scope.rev]);
+ d.id='kfBoard';d.setAttribute('aria-label','Keyframe review');document.body.append(d);
+ const shots=[
+ ['Rain','0–2s','Follow the wet pavement toward the entrance.','Location','Exterior v1','The approved wide frame fits the opening. Keep the camera low.',0],
+ ['Umbrella','2–5s','Follow the pair toward the door. Cut behind the post.','Motion continuity','Arrival v4 · 00:02–00:05','Keep the clean approach. Exclude the dissolve after the doorway.',1],
+ ['Order','5–8s','The server writes, then leaves. Two seats face each other.','Composition','Table v1','Match the warm window light locally. Keep bags beside the chairs.',2],
+ ['Hesitation','8–10s','Hand pauses. Close the laptop before the first line.','Props & pose','Desk v2','The old shot closes too late. Plan one missing frame using the desk layout only.',3]];
+ const ways=['Reuse unchanged','Extract from clip','Local correction','Plan new keyframe','Reference only','Reject source'];
+ const init=()=>({i:0,ways:[0,1,2,3],ok:[false,false,false,false],seen:false,approved:false});
+ let p=init(),timer,playing=false,stored=true;
+ try{p=JSON.parse(localStorage.getItem(key))||p}catch{stored=false}
+ function save(){try{localStorage.setItem(key,JSON.stringify(p))}catch{stored=false}}
+ function stop(){clearTimeout(timer);playing=false}
+ function art(i){return '<svg aria-hidden="true" viewBox="0 0 156 74"><rect width="156" height="74" fill="'+(i<2?'#283e59':'#604038')+'"/><g stroke="#f6cb96" stroke-width="2" fill="none">'+[
+ '<path d="M8 39L64 8L139 20V68H20V35M58 68V32H85V68M105 32H128V52H105ZM40 72L65 60M111 72L84 60"/><path stroke="#abcde1" d="M12 6L4 26M31 4L23 22M114 4L110 16M151 4L142 26"/>',
+ '<path d="M24 31Q78 -19 132 31ZM78 5V59M46 70V58Q57 47 69 58V70M88 70V58Q99 47 111 58V70"/><circle cx="57" cy="43" r="8"/><circle cx="99" cy="43" r="8"/>',
+ '<circle cx="32" cy="30" r="9"/><circle cx="124" cy="30" r="9"/><circle cx="78" cy="13" r="8"/><path d="M19 69V43H42L55 53H103L115 43H138V69M57 53V72M100 53V72M66 44V26H90V44M74 35L88 40"/>',
+ '<path d="M27 55H126L136 61H19ZM27 53L36 34L123 49V55M65 8L82 22L104 26L102 34L74 31L48 15"/>'
+ ][i]+'</g></svg>'}
+ function draw(){
+ d.classList.toggle('running',playing);if(playing)d.scrollTop=0;
+ let i=p.i,s=shots[i],w=p.ways[i],n=p.ok.filter(Boolean).length,gaps=p.ways.filter(x=>x>=4).length,fresh=p.ways.filter(x=>x===3).length,cost=12*fresh,over=cost>24;
+ let options=[0,1,2,3,4,5].filter(x=>x===s[6]||x>=3);
+ d.innerHTML=`<header><b>✦ AI Director · Opening demo</b><div><button id="ke" aria-pressed="${!adv}">Easy</button> <button id="ka" aria-pressed="${adv}">Advanced</button></div></header>
+ <section><h2>Keyframes &amp; asset reuse</h2><small>Sample episode · 10 seconds · Sketches only · No generation or charges</small>
+ <div class="noteK"><b>${4-fresh-gaps} existing · ${fresh} new · ${gaps} missing</b> · ${cost} / 24 cr available for stills<br>${over?'Over budget. Restore eligible sources or save on hold.':gaps?'Resolve missing frames before preview.':(48-cost)+' cr saved vs. four new stills. Motion priced separately.'}</div>
+ <div class="tiles">${shots.map(([name,t],j)=>`<button data-k="${j}" aria-pressed="${i===j}">${art(j)}${p.ok[j]?'✓ ':''}${name} · ${t}<br>${['Reuse','Extract','Local fix','New still','Missing','Rejected'][p.ways[j]]}</button>`).join('')}</div>
+ ${playing?'<div class="largeK">'+art(i)+'</div>':''}<article><div class="kr"><b>0${i+1} / 04 · ${s[0]}</b><span>${n}/4 reviewed</span></div>${s[2]}
+ <p><b>${ways[w]}</b> · ${w===3?'12 cr':w>=4?'Unresolved':'0 cr'}<br>${w===s[6]?s[5]:w===3?'Use approved character and wardrobe references. Review the new still before motion.':w===4?'Layout guidance only. A usable shot is still missing.':'Excluded from the plan. Select a replacement.'}</p>
+ ${adv?`<small>${s[3]} · ${s[4]} · sample revision<br>Identity and wardrobe pinned separately. Keep portraits out of the timeline.</small>
+ <label>Source decision <select id="ks">${options.map(x=>`<option value="${x}" ${w===x?'selected':''}>${ways[x]}</option>`).join('')}</select></label>
+ <small>Only compatible actions shown. Extraction keeps the marked source range. Each new still costs 12 demo credits.</small>`:`<small>Suggested source · ${s[4]}</small><button id="swap" ${i===3&&w===3?'hidden':''}>${w===s[6]?'Plan a new still instead':'Restore suggestion'}</button>`}
+ <label><input id="ko" type="checkbox" ${p.ok[i]?'checked':''} ${w>=4||playing?'disabled':''}> Reviewed this plan</label></article>
+ <div class="kr" style="margin-top:10px"><button id="kp" ${n!==4||over?'disabled':''}>${playing?'Pause':'Preview timing · 10s'}</button><b role="status">${playing?s[1]+' · Playing':p.approved?'Plan approved · Motion on hold':n<4?'Review each shot first':over?'Budget hold':p.seen?'Timing reviewed':'Watch the timing preview'}</b></div>
+ <details><summary>Developer notes · Click flow</summary>Select a sketch → verify action and source → mark reviewed → preview all four beats → approve the plan. Changing a source resets timing and approval. Save &amp; exit keeps this demo on this browser. Real motion requires approved assets, a timed animatic and separate budget authorization.</details>
+ ${stored?'':'Storage unavailable. Changes last only while this panel is open.'}</section>
+ <footer><button id="kx">${stored?'Save &amp; exit':'Close'}</button><button id="kn" class="go" ${p.approved||playing||over||(n===4&&!p.seen)?'disabled':''}>${p.approved?'Saved for review':n===4?'Approve plan':'Next shot ›'}</button></footer>`;
+ const el=id=>d.querySelector('#'+id);
+ function refresh(){stop();save();draw()}
+ d.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{p.i=+b.dataset.k;refresh()});
+ el('ke').onclick=()=>{adv=false;refresh()};el('ka').onclick=()=>{adv=true;refresh()};
+ function change(x){p.ways[i]=x;p.ok[i]=p.seen=p.approved=false;refresh()}
+ if(adv)el('ks').onchange=e=>change(+e.target.value);else el('swap').onclick=()=>change(w===s[6]?3:s[6]);
+ el('ko').onchange=e=>{p.ok[i]=e.target.checked;p.seen=p.approved=false;refresh()};
+ el('kn').onclick=()=>{if(n===4)p.approved=true;else for(let j=1;j<=4;j++){let k=(i+j)%4;if(!p.ok[k]){p.i=k;break}}refresh()};
+ el('kp').onclick=()=>{if(playing)return refresh();playing=true;p.i=0;tick()};
+ el('kx').onclick=()=>{save();d.close()};
+ }
+ function tick(){draw();timer=setTimeout(()=>{if(p.i===3){p.seen=true;stop();save();draw()}else{p.i++;tick()}},[2000,3000,3000,2000][p.i])}
+ d.onclose=()=>{stop();d.remove()};draw();d.showModal()
+}
+function kfLink(){if(!/^#keyframes-(easy|advanced)$/.test(location.hash))return;if(S.persona!=='creator')choosePersona('creator');cwEpGo('edit','project-aurora','ep-2');kfOpen(location.hash.endsWith('advanced'))}
+window.addEventListener('hashchange',kfLink);kfLink();
 </script></body></html>
