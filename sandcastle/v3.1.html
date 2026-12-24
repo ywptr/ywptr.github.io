@@ -3831,7 +3831,7 @@ body.cw-guided-open{overflow:hidden}
  function send(type,extra={}){frame?.contentWindow?.postMessage({channel,type,...extra},location.origin)}
  function sync(state){
   if(!run||!state||typeof state!=='object')return;
-  run.state=cleanState(state);if(!state.project)return;
+  run.state=cleanState(state);if(!state.project||run.options?.keyframeDemo)return;
   const ps=v31ProjectIndexState();S.cwGuidedProjects??={};S.v31ProjectState??={};
   if(!run.id){let id='new-project-'+(++ps.created);while(ps.projects.some(p=>p.id===id))id='new-project-'+(++ps.created);run.id=id;ps.projects.unshift({id,name:state.title||'Untitled series',mode:state.format==='webtoon'?'webtoon':'drama',status:'Draft',cover:'hero',summary:'Guided story · Local demo'})}
   const id=run.id,p=ps.projects.find(x=>x.id===id);if(!p)return;
@@ -3845,7 +3845,7 @@ body.cw-guided-open{overflow:hidden}
  }
  function close(state,legacy=false){
   if(!run)return;sync(state||run.state);const r=run,ps=v31ProjectIndexState();const result=r.state;
-  if(!r.id&&!legacy)pending=result?cleanState(result):null;
+  if(!r.id&&!legacy&&!r.options?.keyframeDemo)pending=result?cleanState(result):null;if(r.options?.keyframeDemo)pending=null;
   if(r.id)pending=null;
   if(host?.open)host.close();host?.remove();host=null;frame=null;run=null;
   document.body.classList.remove('cw-guided-open');document.getElementById('root')?.removeAttribute('inert');
@@ -3855,14 +3855,14 @@ body.cw-guided-open{overflow:hidden}
   else {S.page=r.returnPage==='Create Series'?'Home':r.returnPage||'Home';S.drawer=false;S.modal='';render();window.scrollTo(0,0)}
  }
  window.cwGuidedOpen=function(options={},id=null){
-  if(frame)return;
-  const state=id?S.cwGuidedProjects?.[id]:(Object.keys(options).length?null:pending);
+  if(frame)return;options={uiLang:document.documentElement.lang,...options};
+  const state=id?S.cwGuidedProjects?.[id]:(Object.keys(options).some(k=>k!=='uiLang')?null:pending);
   if(id&&!state)return;
   run={id,options,state:state||null,ready:false,returnPage:S.page,returnHash:location.hash==='#create-series'?'':location.hash};
   if(id)pending=null;
   S.drawer=false;S.modal='';S.cwPick=false;
   host=document.createElement('dialog');host.id='cw-guided-host';host.setAttribute('aria-label','Create Series — Creative Assistant');
-  frame=document.createElement('iframe');frame.title='CastleWorld Studio — Guided authoring';frame.src='creative-assistant-flow.html?embedded=1&v=3c6fbe94';host.append(frame);
+  frame=document.createElement('iframe');frame.title='CastleWorld Studio — Guided authoring';frame.src='creative-assistant-flow.html?embedded=1&v=knowledge-kf-20261224';host.append(frame);
   document.body.append(host);document.body.classList.add('cw-guided-open');document.getElementById('root')?.setAttribute('inert','');host.showModal();
   host.addEventListener('cancel',e=>{e.preventDefault();send('request-exit')});
   if(location.hash!=='#create-series')history.replaceState(history.state,'',location.pathname+location.search+'#create-series');
@@ -3956,6 +3956,6 @@ function kfOpen(adv=false,works=false){
  function tick(){draw();timer=setTimeout(()=>{if(p.i===3){p.seen=true;stop();save();draw()}else{p.i++;tick()}},[2000,3000,3000,2000][p.i])}
  d.onclose=()=>{stop();d.remove()};draw();d.showModal()
 }
-function kfLink(){if(!/^#keyframes-(easy|advanced)$/.test(location.hash))return;if(S.persona!=='creator')choosePersona('creator');cwEpGo('edit','project-aurora','ep-2');kfOpen(location.hash.endsWith('advanced'))}
+function kfLink(){if(!/^#keyframes-(easy|advanced)$/.test(location.hash))return;if(S.persona!=='creator')choosePersona('creator');window.cwGuidedOpen({keyframeDemo:true,depth:location.hash.endsWith('advanced')?'advanced':'easy'})}
 window.addEventListener('hashchange',kfLink);kfLink();
 </script></body></html>
