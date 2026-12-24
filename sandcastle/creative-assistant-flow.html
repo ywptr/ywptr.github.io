@@ -16,10 +16,20 @@
 .cwTutorialHint strong{display:block;font-size:12px;color:#6428a9}.cwTutorialHint p{margin:4px 0 0;line-height:1.45}
 #reviewActions .cwTutorialHint{flex-basis:100%;width:100%}
 @media(max-width:850px){.cwWithinStudio>header .top{padding:6px 10px}.cwWithinStudio>header .right button{font-size:12px;padding:6px 8px}.cwWithinStudio>header #studioBack{font-size:12px}.cwWithinStudio .page{padding-top:12px}}
+
+/* Chat-first split and adjustable conversation height, shared by both modes/locales. */
+@media(min-width:851px){.layout[data-view=split]{grid-template-columns:minmax(0,1.5fr) 33px minmax(0,1fr)}}
+.conversation{align-content:start;height:var(--cw-chat-height,auto);max-height:var(--cw-chat-height,clamp(320px,58vh,620px))}
+.chat-resize{display:flex;justify-content:center;align-items:center;gap:8px;width:100%;border:0;border-top:1px solid var(--stroke);border-radius:0;padding:8px 12px;color:var(--purple2);font-size:12px;background:#faf8fe;cursor:ns-resize;touch-action:none;user-select:none}
+.chat-resize:hover:not(:disabled),.chat-resize:focus-visible{background:#f2e8ff}
+.chat-resize:focus-visible{outline-offset:-3px}
+.chat-resize .grip{display:inline-flex;align-items:center;font-size:16px;line-height:1}
+@media(max-width:850px){.conversation{max-height:var(--cw-chat-height,clamp(270px,49vh,520px))}.chat-resize{min-height:40px}}
+
 </style></head>
 <body><header><div class="top"><div class="brand">CastleWorld <i>Studio</i></div><span class="tag">V3.1 · UX reference</span><div class="right"><a id="studioBack" href="v3.1.html">← Mockup utama</a><button id="legacySetup" hidden class="quiet" type="button">Advanced setup</button><button id="guidedLang" class="quiet" type="button" aria-label="Ganti bahasa">EN</button><button id="toggleNotes" class="quiet" type="button">Catatan Yogi</button><button id="restart" class="quiet" type="button">Mulai ulang demo</button></div></div></header>
 <main class="page"><div class="pagehead"><div><h1 id="headline">Mulai cerita baru</h1><div class="muted" id="subtitle">Easy · Creative Assistant memandu, editor untuk meninjau.</div></div><div class="views" role="group" aria-label="Tampilan"><button data-view="chat">Chat</button><button data-view="split">Split</button><button data-view="editor">Editor</button></div></div><div id="modebar" class="modebar" role="group" aria-label="Mode pembuatan"></div><nav class="steps" id="steps" aria-label="Langkah pembuatan"></nav>
-<div class="layout" id="layout"><section class="panel chatpanel"><div class="panelhead"><div><h2>✦ Creative Assistant</h2><div class="scope" id="scope"></div></div><button id="clear" class="quiet">Clear history</button></div><div id="conversation" class="conversation" role="log" aria-live="polite"></div><div class="composer"><div id="actions"></div><form id="sendform"><label for="message">Ask or describe your idea</label><textarea id="message" placeholder="Tulis ide atau pertanyaan dalam bahasa apa saja"></textarea><div class="bar"><small>Demo lokal · tanpa panggilan AI</small><button class="primary" type="submit">Send ↗</button></div></form></div></section><div class="edge"><button id="chatonly" title="Fokus chat" aria-label="Fokus chat">‹</button><button id="editoronly" title="Fokus editor" aria-label="Fokus editor">›</button></div><section class="panel editorpanel"><div class="panelhead"><div><h2 id="editorTitle"></h2><div class="scope" id="editorScope"></div></div><span class="tag" id="editorTag"></span></div><div class="editor" id="editor"></div></section></div>
+<div class="layout" id="layout"><section class="panel chatpanel"><div class="panelhead"><div><h2>✦ Creative Assistant</h2><div class="scope" id="scope"></div></div><button id="clear" class="quiet">Clear history</button></div><div id="conversation" class="conversation" role="log" aria-live="polite"></div><button id="chatResize" class="chat-resize" type="button" aria-controls="conversation" aria-expanded="false"><span class="grip" aria-hidden="true">↕</span><span id="chatResizeLabel">Perpanjang chat</span></button><div class="composer"><div id="actions"></div><form id="sendform"><label for="message">Ask or describe your idea</label><textarea id="message" placeholder="Tulis ide atau pertanyaan dalam bahasa apa saja"></textarea><div class="bar"><small>Demo lokal · tanpa panggilan AI</small><button class="primary" type="submit">Send ↗</button></div></form></div></section><div class="edge"><button id="chatonly" title="Fokus chat" aria-label="Fokus chat">‹</button><button id="editoronly" title="Fokus editor" aria-label="Fokus editor">›</button></div><section class="panel editorpanel"><div class="panelhead"><div><h2 id="editorTitle"></h2><div class="scope" id="editorScope"></div></div><span class="tag" id="editorTag"></span></div><div class="editor" id="editor"></div></section></div>
 <details class="notes" id="notes"><summary>Catatan implementasi untuk Yogi · tombol terakhir / langkah aktif</summary><dl id="noteBody"></dl></details></main>
 <dialog id="review"><div class="dialoghead"><h2 id="reviewTitle">Review</h2><button id="closeReview">Tutup</button></div><div id="reviewBody"></div><div id="reviewActions" class="buttons"></div><details class="notes"><summary>Catatan Yogi untuk aksi ini</summary><dl id="reviewNote"></dl></details></dialog>
 <script>
@@ -879,6 +889,55 @@ function addGuidedHint(){
 }
 const patchedProductionItems=productionItems;
 productionItems=function(step){let items=patchedProductionItems(step);if(s.uiLang==='en'){const keep=dialogueLines();for(const item of items){item.title=guidedTranslate(item.title);let raw=item.text;const values=[];for(const line of keep){if(line&&raw.includes(line)){let id='\uE000'+values.length+'\uE001';values.push([id,line]);raw=raw.split(line).join(id)}}raw=guidedTranslate(raw);for(const [id,line] of values)raw=raw.split(id).join(line);item.text=raw}}return items};
+
+
+/* Presentation-only control: click/tap to expand, drag or arrow keys for a custom height.
+   Keep reading position unless the user was already at the latest message. */
+const chatLog=$('conversation'),chatResize=$('chatResize');
+let chatHeightMode='default',chatResizeDrag=null,suppressResizeClick=false;
+function syncChatResizeLabel(){
+ const isEn=s.uiLang==='en',expanded=chatHeightMode!=='default';
+ $('chatResizeLabel').textContent=expanded?(isEn?'Reset chat height':'Kembalikan tinggi chat'):(isEn?'Expand chat':'Perpanjang chat');
+ chatResize.setAttribute('aria-expanded',String(expanded));
+ chatResize.title=isEn?'Click to expand/reset, drag vertically, or use Up/Down arrow keys.':'Klik untuk perpanjang/kembalikan, seret vertikal, atau gunakan panah Atas/Bawah.';
+}
+function resizeChat(mode,px){
+ const atBottom=chatLog.scrollHeight-chatLog.clientHeight-chatLog.scrollTop<24;
+ chatHeightMode=mode;
+ if(mode==='default')chatLog.style.removeProperty('--cw-chat-height');
+ else chatLog.style.setProperty('--cw-chat-height',mode==='expanded'?'clamp(500px, 78vh, 900px)':Math.round(Math.max(200,Math.min(1600,px)))+'px');
+ if(atBottom)chatLog.scrollTop=chatLog.scrollHeight;
+ syncChatResizeLabel();
+}
+chatResize.addEventListener('click',e=>{
+ if(suppressResizeClick){suppressResizeClick=false;return}
+ resizeChat(chatHeightMode==='default'?'expanded':'default');
+});
+chatResize.addEventListener('pointerdown',e=>{
+ if(e.button!==0||!e.isPrimary)return;
+ suppressResizeClick=false;chatResizeDrag={id:e.pointerId,y:e.clientY,height:chatLog.clientHeight,moved:false};
+ chatResize.setPointerCapture(e.pointerId);
+});
+chatResize.addEventListener('pointermove',e=>{
+ if(!chatResizeDrag||e.pointerId!==chatResizeDrag.id)return;
+ const delta=e.clientY-chatResizeDrag.y;
+ if(!chatResizeDrag.moved&&Math.abs(delta)<6)return;
+ chatResizeDrag.moved=true;resizeChat('custom',chatResizeDrag.height+delta);
+});
+function finishChatDrag(e){
+ if(chatResizeDrag&&e.pointerId===chatResizeDrag.id){suppressResizeClick=chatResizeDrag.moved;chatResizeDrag=null}
+}
+chatResize.addEventListener('pointerup',finishChatDrag);
+chatResize.addEventListener('pointercancel',e=>{finishChatDrag(e);suppressResizeClick=false});
+chatResize.addEventListener('keydown',e=>{
+ if(!['ArrowUp','ArrowDown','Home','End'].includes(e.key))return;
+ e.preventDefault();suppressResizeClick=false;
+ if(e.key==='Home')resizeChat('default');
+ else if(e.key==='End')resizeChat('expanded');
+ else resizeChat('custom',chatLog.clientHeight+(e.key==='ArrowDown'?48:-48));
+});
+const renderBeforeChatResize=render;
+render=function(){renderBeforeChatResize();syncChatResizeLabel()};
 
 render();const starting=new URLSearchParams(location.search).get('start');if(!embedded&&['brain','idea','script','template','direct'].includes(starting))s.pendingStart=starting;if(!embedded&&new URLSearchParams(location.search).has('keyframes'))keyframeSample({depth:new URLSearchParams(location.search).get('keyframes'),uiLang:new URLSearchParams(location.search).get('lang')});if(embedded)bridge('ready');
 </script></body></html>
