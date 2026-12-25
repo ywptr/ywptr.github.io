@@ -7,7 +7,7 @@ function inlineBudget(opts){
  const row=$('guideBudgetRow');if(!row)return CWBudget.modal(opts);
  const b=opts.budget,f=opts.format,web=f==='webtoon',panel=document.createElement('form');
  panel.className='easy-budget-picker';row.after(panel);row.style.display="none";
- panel.innerHTML='<strong>'+L('Choose a budget', 'Pilih bujet')+' '+(web?L('per chapter','per bab'):L('per episode','per episode'))+'</strong><small>'+L('Includes AI and hosting. USD amounts are illustrative.','Termasuk layanan AI dan server. Nilai dolar hanya acuan.')+'</small>'+
+ panel.innerHTML='<strong>'+L('Choose a budget', 'Pilih bujet')+' '+(web?L('per chapter','per bab'):L('per episode','per episode'))+'</strong><small>'+(CWBudget.config().basis9?L('Includes AI and hosting. USD equivalent based on top-up.','Termasuk AI dan server. Nilai dolar mengacu pada isi ulang.'):L('Includes AI and hosting. USD equivalent based on subscription.','Termasuk AI dan server. Nilai dolar mengacu pada langganan.'))+'</small>'+
  (web?'':'<label>'+L('Duration in seconds','Durasi dalam detik')+'<input type="number" name="seconds" min="5" max="600" required value="'+opts.duration+'"></label>')+
  '<div class="tiers"></div><details><summary>'+L('Cost breakdown','Rincian estimasi')+'</summary><div class="parts"></div></details><label>'+L('Maximum credits','Batas kredit')+'<input name="limit" type="number" required min="1" value="'+b.cap+'"></label><output aria-live="polite"></output><button class="primary">'+L('Save budget','Simpan bujet')+'</button><button type="button" class="quiet">'+(b.chosen?L('Cancel','Batal'):L('Decide later','Tentukan nanti'))+'</button>';
  const el=panel.elements,cap=el.limit,tiers=panel.querySelector('.tiers'),cost=k=>CWBudget.estimate(f,web?60:+el.seconds.value,k);

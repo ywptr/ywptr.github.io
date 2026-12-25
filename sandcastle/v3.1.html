@@ -1,9 +1,9 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CastleWorld · V3.1 — Plans, Credits & Discounts</title><script src="cw-budget.js?v=20261225-cost-export-08"></script><style>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>CastleWorld · V3.1 — Plans, Credits & Discounts</title><script src="cw-budget.js?v=20261225-rates-09"></script><style>
 #cwUnit{min-width:0;overflow-wrap:anywhere}#cwUnit h3{margin:18px 0 10px}#cwUnit p{line-height:1.55;font-size:14px;margin:12px 0}
 #cwUnit .unitFields,#cwUnit .unitOrders{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,205px),1fr))}
 #cwUnit label{display:flex;flex-direction:column;justify-content:space-between;font-size:13px;gap:5px;margin-bottom:8px}
 #cwUnit input{font-size:16px;min-width:0;width:100%;box-sizing:border-box}
-#cwUnit .unitOrders section{background:#faf7ff;padding:14px;border-radius:14px;min-width:0;margin-top:15px}
+#cwUnit .v9,#cwUnit details{border:1px solid #e2d8ef;border-radius:12px;padding:14px;margin-bottom:12px}#cwUnit select{min-width:0;width:100%;box-sizing:border-box}#cwUnit summary{cursor:pointer;color:#7326c5}#cwUnit .unitOrders section{background:#faf7ff;padding:14px;border-radius:14px;min-width:0;margin-top:15px}
 #cwUnit .unitLine{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px;padding:9px 0;border-bottom:1px solid #ede6fa}
 #cwUnit [data-result] b{display:block;margin:12px 0}
 </style>
@@ -3898,7 +3898,7 @@ body.cw-guided-open{overflow:hidden}
   if(id)pending=null;
   S.drawer=false;S.modal='';S.cwPick=false;
   host=document.createElement('section');host.id='cw-guided-host';host.setAttribute('role','region');host.setAttribute('aria-label',document.documentElement.lang==='id'?'Buat Series — Creative Assistant':'Create Series — Creative Assistant');
-  frame=document.createElement('iframe');frame.title='CastleWorld Studio — Guided authoring';frame.src='creative-assistant-flow.html?embedded=1&v=20261225-cost-export-08';host.append(frame);
+  frame=document.createElement('iframe');frame.title='CastleWorld Studio — Guided authoring';frame.src='creative-assistant-flow.html?embedded=1&v=20261225-rates-09';host.append(frame);
   document.body.append(host);document.body.classList.add('cw-guided-open');document.querySelector('.main')?.setAttribute('inert','');
   if(location.hash!=='#create-series')history.replaceState(history.state,'',location.pathname+location.search+'#create-series');
  };
@@ -3994,4 +3994,4 @@ function kfOpen(adv=false,works=false){
 }
 function kfLink(){if(!/^#keyframes-(easy|advanced)$/.test(location.hash))return;if(S.persona!=='creator')choosePersona('creator');window.cwGuidedOpen({keyframeDemo:true,depth:location.hash.endsWith('advanced')?'advanced':'easy'})}
 // Keyframe deep link is handled by the new-tab review integration.
-</script><link rel="stylesheet" href="cw-budget.css?v=20261225-cost-export-08"><script src="cw-review-bridge.js?v=20261225-cost-export-08"></script></body></html>
+</script><link rel="stylesheet" href="cw-budget.css?v=20261225-rates-09"><script src="cw-review-bridge.js?v=20261225-rates-09"></script></body></html>
