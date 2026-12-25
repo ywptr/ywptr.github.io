@@ -18,3 +18,18 @@
 @media(max-width:850px){.easy-flow #steps.easy-nav{gap:4px}.easy-flow .easy-nav .step{font-size:11px;min-height:40px}.easy-flow .easy-work{gap:9px}.easy-heading h2{font-size:18px}.easy-card{padding:10px}.easy-road-row{grid-template-columns:28px minmax(0,1fr)}.easy-road-row button{grid-column:2;justify-self:stretch}.easy-stats{gap:6px}.easy-stat{padding:8px}.easy-stat strong{font-size:13px}.easy-btns{display:grid;grid-template-columns:1fr}.easy-btns button{width:100%}.easy-next{position:relative;background:#fff;padding:8px 0}.easy-heading .easy-chip{max-width:95px}}
 @media(max-width:360px){.easy-flow .easy-nav .step{font-size:10px;padding:6px 2px}.easy-stat strong{font-size:12px}.easy-heading h2{font-size:16px}.easy-chip{font-size:10px}}
 @media(max-width:850px){.easy-flow #conversation:not([style*="--cw-chat-height"]){max-height:180px}.easy-flow #modebar{gap:5px}}
+.easy-flow .easy-budget-picker,.easy-flow .proposal{display:grid;gap:10px;padding:16px;margin:12px 0;border-radius:16px;border:1px solid #d9c4f7;background:#faf7ff;min-width:0;grid-template-columns:minmax(0,1fr);text-align:left;white-space:normal;overflow-wrap:anywhere}
+.easy-budget-picker .tiers{display:grid;gap:7px}.easy-budget-picker .tiers button,.easy-budget-picker .parts div{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;text-align:left;padding:10px;white-space:normal}
+.easy-budget-picker [aria-pressed=true]{background:#f0e4ff;color:#5e16ab;box-shadow:inset 0 0 0 2px #812bd5}
+.easy-flow .easy-budget-picker label,.easy-flow .direct label{display:grid;gap:5px;margin:6px 0;min-width:0}
+.easy-flow .easy-budget-picker input,.easy-flow .direct textarea{font-size:16px;width:100%;min-width:0;max-width:100%;box-sizing:border-box}
+.easy-budget-picker summary,.direct summary{color:#6920b0;cursor:pointer;padding:10px 0;font-weight:600}
+.easy-budget-picker button,.easy-flow .direct button,.easy-flow .easy-next button{min-height:44px;white-space:normal}
+.easy-flow .easy-help,.easy-flow .annotated{display:block;line-height:1.5;margin:8px 0;color:#652399}
+.easy-flow .annotated{padding:9px;background:#f4ebff;border-radius:9px}
+.easy-flow .proposal{width:100%;box-sizing:border-box}.easy-flow .proposal p{margin:0}
+.easy-flow #sendform[hidden]{display:none!important}
+@media(max-width:850px){.easy-flow .easy-budget-picker{padding:12px}.easy-flow #message{font-size:16px}.easy-flow .easy-budget-picker .tiers button{flex-direction:column;align-items:flex-start}}
+.easy-budget-picker{scroll-margin-top:100px}
+.easy-flow .proposal{flex:1 1 100%;margin:0}
+.easy-flow .easy-work .easy-help{font-size:13px}
