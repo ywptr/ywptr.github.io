@@ -3889,7 +3889,7 @@ body.cw-guided-open{overflow:hidden}
   if(id)pending=null;
   S.drawer=false;S.modal='';S.cwPick=false;
   host=document.createElement('section');host.id='cw-guided-host';host.setAttribute('role','region');host.setAttribute('aria-label',document.documentElement.lang==='id'?'Buat Series — Creative Assistant':'Create Series — Creative Assistant');
-  frame=document.createElement('iframe');frame.title='CastleWorld Studio — Guided authoring';frame.src='creative-assistant-flow.html?embedded=1&v=20261225-easy-inline-06';host.append(frame);
+  frame=document.createElement('iframe');frame.title='CastleWorld Studio — Guided authoring';frame.src='creative-assistant-flow.html?embedded=1&v=20261225-chat-cost-07';host.append(frame);
   document.body.append(host);document.body.classList.add('cw-guided-open');document.querySelector('.main')?.setAttribute('inert','');
   if(location.hash!=='#create-series')history.replaceState(history.state,'',location.pathname+location.search+'#create-series');
  };
@@ -3985,4 +3985,4 @@ function kfOpen(adv=false,works=false){
 }
 function kfLink(){if(!/^#keyframes-(easy|advanced)$/.test(location.hash))return;if(S.persona!=='creator')choosePersona('creator');window.cwGuidedOpen({keyframeDemo:true,depth:location.hash.endsWith('advanced')?'advanced':'easy'})}
 // Keyframe deep link is handled by the new-tab review integration.
-</script><link rel="stylesheet" href="cw-budget.css?v=20261225-easy-inline-06"><script src="cw-budget.js?v=20261225-easy-inline-06"></script><script src="cw-review-bridge.js?v=20261225-easy-inline-06"></script></body></html>
+</script><link rel="stylesheet" href="cw-budget.css?v=20261225-chat-cost-07"><script src="cw-budget.js?v=20261225-chat-cost-07"></script><script src="cw-review-bridge.js?v=20261225-chat-cost-07"></script></body></html>
