@@ -54,7 +54,7 @@ async function import9(el){
  }catch{box.textContent=t9('Check USD FOCUS JSONL format and 25 MB limit.','Periksa format JSONL FOCUS USD dan batas 25 MB.')}
 }
 
-const defaults={economy:5,standard:8,premium:15,chat:.10,infra:.20,buffer:5,margin:45,fee:3,fixed:.30,tax:0,sub:2000,subBonus:0,subPrice:24,subPromo:0,top:500,topBonus:0,topPrice:6.5,topPromo:0,direct9:0,shared9:20,share9:25,mins9:100,basis9:0};
+const defaults={economy:5,standard:8,premium:15,chat:.10,infra:.20,buffer:5,margin:45,fee:6,fixed:.40,tax:0,sub:2000,subBonus:0,subPrice:30,subPromo:0,top:500,topBonus:0,topPrice:9,topPromo:0,direct9:0,shared9:20,share9:25,mins9:100,basis9:0};
 const pricingKey='cw.demo.unitCosts.v1';
 function valid(c){return c.mins9>0&&c.share9<=100&&[0,1].includes(c.basis9)&&Array.isArray(c.vendors)&&c.vendors.every(v=>v.vendor&&v.model&&tiers9.includes(v.tier)&&units9.includes(v.unit)&&Number.isFinite(v.rate)&&Number.isFinite(v.qty)&&v.rate>0&&v.qty>0&&vendorCost(v)<=1000000)&&Object.keys(defaults).every(k=>Number.isFinite(c[k])&&c[k]>=0&&c[k]<=1000000)&&['economy','standard','premium','sub','top'].every(k=>c[k]>0)&&['sub','top','subBonus','topBonus'].every(k=>Number.isInteger(c[k]))&&['tax','buffer','subPromo','topPromo'].every(k=>c[k]<=100)&&c.margin+c.fee*(1+c.tax/100)<99.99}
 function config(){try{const c={...defaults,vendors:[],...JSON.parse(localStorage.getItem(pricingKey))};if(valid(c))return c}catch{}return {...defaults,vendors:[]}}
@@ -69,12 +69,35 @@ function sale(c,k){
  const floor=Math.ceil(100*(cost+c.fixed)/(1-c.margin/100-(1+c.tax/100)*c.fee/100)-1e-9)/100;
  return {qty,cost,net,tax,paid,gateway,profit,margin:net?profit/net*100:null,floor}
 }
+const levels27=['Hobby','Starter','Creator','Pro']
+function benefits27(i){
+ let v=[[5,30,1,3],[20,90,2,10],[100,180,4,30],[250,365,8,0]][i]
+ try{const a=JSON.parse(localStorage.getItem('cw27.plan.'+i));if(Array.isArray(a)&&a.length===4&&a.every(n=>Number.isInteger(n)&&n>=0&&n<=10000))v=a}catch{}
+ return v
+}
+function calc27(l){
+ const pick=(k,n,opts)=>'<label>'+n+'<select class="input" data-p27="'+k+'">'+opts.map((t,i)=>'<option value="'+i+'" '+(k==='plan'&&i===1?'selected':'')+'>'+t+'</option>').join('')+'</select></label>'
+ return '<section style="background:#f8f4ff;border:1px solid #ded2f5;padding:16px;border-radius:14px;margin:14px 0" id="policy27"><h3>'+l('B2C plan simulator','Simulasi paket B2C')+'</h3><div class="unitFields">'+pick('plan',l('Plan','Paket'),levels27)+pick('format','Format',['Micro Drama · 60 s','Webtoon · 10 panel','Ad Series · 30 s','Story Reel · 30 s'])+pick('tier',l('Affiliate','Afiliasi'),['Diamond · 51+','Platinum · 31–50','Gold · 16–30','Silver · 6–15','Bronze · 1–5',l('Organic','Organik')])+pick('cost',l('Cost per credit','Biaya per kredit'),['$0.006 · baseline','$0.005 · target','$0.0045'])+'</div><div class="unitFields">'+[l('Storage (GB)','Penyimpanan (GB)'),l('Production days retained','Retensi produksi (hari)'),l('Parallel jobs','Proses paralel'),l('Projects (0 = unlimited)','Proyek (0 = tanpa batas)')].map((t,i)=>'<label>'+t+'<input class="input" type="number" min="'+(i===3?0:1)+'" max="10000" step="1" data-ent27="'+i+'" required></label>').join('')+'</div><div data-result="plan27" aria-live="polite"></div><button type="button" class="btn" data-save27>'+l('Save limits locally','Simpan batas di browser')+'</button><small data-saved27></small><p>'+l('Full usage, $0.025/GB, 3% other costs. Uses gateway and subscription discount below. Excludes extra transfer. Top-ups earn no commission.','Kuota terpakai penuh, $0,025/GB, biaya lain 3%. Mengikuti gateway dan diskon langganan di bawah. Transfer tambahan belum dihitung. Komisi isi ulang 0%.')+'</p><details><summary>'+l('AI model selection','Pemilihan model AI')+'</summary><p>Micro Drama · Webtoon · Ad Series · Story Reel</p><p>'+l('Indonesian dialogue defaults to ElevenLabs. Preserve approved voices. Seedance Flash from Starter, regular from Creator after QA. LTX video is experimental. Standalone image and voice APIs require verification.','Dialog Indonesia memakai ElevenLabs secara default. Pertahankan suara yang disetujui. Seedance Flash mulai Starter, reguler mulai Creator setelah uji. Video LTX masih eksperimen. API gambar dan suara terpisah perlu verifikasi.')+'</p></details></section>'
+}
+function show27(f,c,l,usd,line){
+ const box=f.querySelector('#policy27'),get=k=>+box.querySelector('[data-p27="'+k+'"]').value,i=get('plan'),a=get('tier'),k=get('format'),inputs=[...box.querySelectorAll('[data-ent27]')]
+ if(box.dataset.current!==String(i)){box.dataset.current=i;inputs.forEach((el,j)=>el.value=benefits27(i)[j]);box.querySelector('[data-saved27]').textContent=''}
+ let plan=typeof CWPrice==='object'?CWPrice.catalog.find(v=>v.id==='cw-'+levels27[i].toLowerCase()):null
+ let price=(plan?plan.cents/100:[15,30,75,150][i])*(1-c.subPromo/100),qty=plan?.credits||[1000,2000,5000,10000][i],unit=[unitCost(c,'economy').credits,250,unitCost(c,'standard',.5).credits,unitCost(c,'economy',.5).credits][k]
+ let out=box.querySelector('[data-result=plan27]')
+ if(!inputs.every(el=>el.validity.valid)||price<=0){out.textContent=l('Check limits and discount','Periksa batas dan diskon');return}
+ const first=[40,35,30,25,20,0][a],renew=[18,16,14,12,10,0][a],base=qty*[.006,.005,.0045][get('cost')]+.025*Number(inputs[0].value)
+ const m=(rate,min,net)=>{const margin=100*(net-base-c.fixed)/net-3-rate-c.fee*(1+c.tax/100);return margin.toFixed(2)+'% · '+(margin<0?l('Loss','Rugi'):margin<min-1e-8?l('Below target','Di bawah target'):l('Within target','Sesuai target'))}
+ out.innerHTML=line(levels27[i],usd(price)+' · '+qty+' cr')+line(l('Episodes · base estimate','Episode · estimasi dasar'),Math.floor(qty/unit)+' × '+unit+' cr')+line(l('First month','Bulan pertama')+' · '+first+'%',m(first,10,price))+line(l('Full renewal','Perpanjangan normal')+' · '+renew+'%',m(renew,a===5?50:35,plan?plan.cents/100:[15,30,75,150][i]))
+ box.querySelector('[data-save27]').onclick=()=>{if(!inputs.every(e=>e.validity.valid))return;localStorage.setItem('cw27.plan.'+i,JSON.stringify(inputs.map(e=>Number(e.value))));box.querySelector('[data-saved27]').textContent=l(' Saved',' Tersimpan')}
+}
+
 function pricingUI(){
  const c=config(),id=document.documentElement.lang==='id'||new URLSearchParams(location.search).get('lang')==='id',l=(a,b)=>id?b:a;
  const field=(k,label)=>'<label>'+label+'<input class="input" type="number" min="0" step="any" required name="'+k+'" value="'+c[k]+'"></label>';
  const order=(k,title)=>'<section><h3>'+title+'</h3>'+field(k,l('Included credits','Kredit paket'))+field(k+'Bonus',l('Bonus credits','Bonus kredit'))+field(k+'Price',l('List price before tax ($)','Harga sebelum pajak ($)'))+field(k+'Promo',l('Discount (%)','Diskon (%)'))+'<div data-result="'+k+'"></div></section>';
  return '<form id="cwUnit" class="card"><h2>'+l('Pricing & margins','Biaya dan margin')+'</h2><p>'+l('USD simulation. Changes apply locally to new estimates, never to billing. Use a separate scenario for each payment method.','Simulasi dalam USD. Pengaturan berlaku lokal untuk estimasi baru. Tidak mengubah tagihan. Coba tiap metode pembayaran secara terpisah.')+'</p>'+
- '<h3>'+l('Base rates · USD','Tarif dasar · USD')+'</h3><div class="unitFields">'+field('economy',l('Economy / minute','Ekonomi / menit'))+field('standard',l('Standard / minute','Standar / menit'))+field('premium',l('Premium / minute','Premium / menit'))+field('chat',l('GPT chat per episode ($)','Chat GPT per episode ($)'))+field('infra',l('Other hosting per minute ($)','Server lain per menit ($)'))+field('buffer',l('Retry reserve (%)','Cadangan percobaan ulang (%)'))+field('margin',l('Target contribution margin (%)','Target margin kontribusi (%)'))+field('fee',l('Gateway on checkout (%)','Gateway dari total pembayaran (%)'))+field('fixed',l('Fixed fee per payment ($)','Biaya tetap per pembayaran ($)'))+field('tax',l('Sales tax added (%)','Pajak penjualan tambahan (%)'))+'</div>'+
+ calc27(l)+'<h3>'+l('Base rates · USD','Tarif dasar · USD')+'</h3><div class="unitFields">'+field('economy',l('Economy / minute','Ekonomi / menit'))+field('standard',l('Standard / minute','Standar / menit'))+field('premium',l('Premium / minute','Premium / menit'))+field('chat',l('GPT chat per episode ($)','Chat GPT per episode ($)'))+field('infra',l('Other hosting per minute ($)','Server lain per menit ($)'))+field('buffer',l('Retry reserve (%)','Cadangan percobaan ulang (%)'))+field('margin',l('Target contribution margin (%)','Target margin kontribusi (%)'))+field('fee',l('Gateway on checkout (%)','Gateway dari total pembayaran (%)'))+field('fixed',l('Fixed fee per payment ($)','Biaya tetap per pembayaran ($)'))+field('tax',l('Sales tax added (%)','Pajak penjualan tambahan (%)'))+'</div>'+
  '<p>'+l('Estimate GPT from input and output usage. Gateway is applied once per payment including tax. Sales tax is excluded from revenue. Income tax and fixed overhead are excluded.','Estimasi GPT mencakup token masukan dan keluaran. Gateway dihitung sekali dari pembayaran termasuk pajak. Pajak penjualan tidak masuk pendapatan. Belum termasuk pajak penghasilan dan biaya tetap perusahaan.')+'</p>'+admin9(c,field)+
  '<div data-result="episode"></div><div class="unitOrders">'+order('sub',l('Subscription / cycle','Langganan per periode'))+order('top',l('Credit top-up','Isi ulang kredit'))+'</div>'+
  '<p>'+l('Assumes all credits including bonuses are used. Credit cost includes the production allowance once. Minimum price is after discounts and before sales tax.','Asumsi semua kredit dan bonus terpakai. Biaya pemakaian kredit sudah mencakup alokasi produksi. Harga minimum dihitung sesudah diskon dan sebelum pajak penjualan.')+'</p>'+
@@ -87,7 +110,7 @@ function refreshPricing(f,save=false){
  if(!ok){f.querySelectorAll('[data-result]').forEach(el=>el.textContent='');status.textContent=l('Complete all fields. Vendor usage, rates and production minutes must be positive.','Lengkapi semua bidang. Tarif vendor, jumlah pemakaian, dan menit produksi harus lebih dari nol.');return}
  const render=(k,v)=>f.querySelector('[data-result="'+k+'"]').innerHTML=v;
  const line=(name,val)=>'<div class="unitLine"><span>'+name+'</span><strong>'+val+'</strong></div>';
- const perMin=unitCost(c,'standard').vercel;
+ show27(f,c,l,usd,line);const perMin=unitCost(c,'standard').vercel;
  for(const k of [...tiers9.slice(0,4)])f.elements.namedItem(k).readOnly=c.vendors.some(v=>v.tier===k);
  render('vc',line(l('Allocated Vercel / minute','Vercel per menit'), 'US$ '+perMin.toFixed(6)));
  render('episode','<h3>'+l('60 seconds · cost → credits → creator equivalent','60 detik · biaya → kredit → nilai untuk kreator')+'</h3>'+['economy','standard','premium'].map(k=>{const u=unitCost(c,k);return line(modes[k].name[id?1:0],usd(u.cost)+' → '+u.credits+' → '+usd(equivalent(u.credits,c)))}).join(''));
@@ -113,7 +136,7 @@ if(typeof document!=='undefined'&&document.addEventListener){
 }
 
 function estimate(format,duration,tier){
- const m=modes[tier]||modes.standard,web=format==='webtoon',d=Math.max(5,Number(duration)||60),base=unitCost(config(),m===modes.economy?"economy":m===modes.premium?"premium":"standard",web?.38:d/60).credits;
+ const m=modes[tier]||modes.standard,web=format==='webtoon',d=Math.max(5,Number(duration)||60),base=web?[200,250,400][[modes.economy,modes.standard,modes.premium].indexOf(m)]:unitCost(config(),m===modes.economy?"economy":m===modes.premium?"premium":"standard",web?.38:d/60).credits;
  const names=web?[['Story & script','Cerita & naskah'],['Panel images & references','Gambar panel & referensi'],['Lettering & export','Lettering & ekspor'],['Revision reserve','Cadangan revisi']]:[['Story & script','Cerita & naskah'],['Stills / keyframes','Gambar / keyframe'],['Dialogue & voice','Dialog & suara'],['Selective motion','Gerakan selektif'],['Sound effects & ambience','Efek suara & suasana'],['Soundtrack','Musik latar'],['Subtitle, export & reserve','Takarir, ekspor & cadangan']];
  const factors=web?[.15,.65,.10,.10]:m.factors;let left=base;
  const lines=names.map((name,i)=>{let cr=i===names.length-1?left:Math.min(left,Math.round(base*factors[i]));left-=cr;return {name,cr}});
@@ -132,5 +155,5 @@ function modal(opts={}){
  function draw(reset=false){let tier=el.tier.value,q=estimate(format,dur(),tier);if(reset)el.cap.value=q.total;for(const k of Object.keys(modes))d.querySelector('[data-quote="'+k+'"]').textContent=M(estimate(format,dur(),k).total);d.querySelector('.cw-cost-list').innerHTML=q.lines.map(row=>'<div><span>'+T(lang,...row.name)+'</span><b>'+M(row.cr)+'</b></div>').join('')+'<div class="cw-cost-total"><strong>'+L('Estimated total','Total estimasi')+'</strong><strong>'+M(q.total)+'</strong></div>';const diff=+el.cap.value-q.total;d.querySelector('output').textContent=diff<0?L('Plan is above your cap by ','Rencana melebihi batas sebesar ')+M(-diff)+'. '+L('AI must reduce scope or request approval to raise it.','AI harus mengurangi lingkup atau meminta persetujuan untuk menaikkan.'):L('Room below cap: ','Ruang di bawah batas: ')+M(diff);d.querySelector('output').className=diff<0?'warn':'ok';return {...b,tier,duration:dur(),cap:+el.cap.value,estimate:q.total,chosen:true}}
  f.addEventListener('change',e=>draw(e.target.name==='tier'||e.target.name==='duration'));f.addEventListener('input',()=>draw());f.onsubmit=e=>{e.preventDefault();const v=draw();if(!Number.isFinite(v.cap)||v.cap<1)return;onApply(v);d.close()};d.querySelector('[data-close]').onclick=()=>d.close();d.querySelector('[data-later]').onclick=()=>{onApply({...initial(format,dur()),chosen:false,deferred:true});d.close()};d.onclose=()=>{d.remove();onClose?.()};document.body.append(d);draw();d.showModal();return d;
 }
-window.CWBudget={equivalent,focus9,pricingUI,refreshPricing,config,unitCost,sale,valid,estimate,initial,modal,money,T,esc,modes};
+window.CWBudget={benefits27,equivalent,focus9,pricingUI,refreshPricing,config,unitCost,sale,valid,estimate,initial,modal,money,T,esc,modes};
 })();
