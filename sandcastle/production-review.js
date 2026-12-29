@@ -248,7 +248,7 @@ function review9(){
  '<section class="rv-panel"><h3>'+L('Direction for the generator','Arahan untuk generator')+'</h3><select class="rv-field" id="freedom9">'+opts(['AI Flexible','Guided','Director Locked'],R.direction)+'</select><p id="guide9"></p><small>'+L('Keep each continuous action in one take. Preserve locked transitions, speaker turns and timing. Check every join at 1×.','Jaga satu aksi berkesinambungan dalam satu take. Pertahankan transisi terkunci, giliran bicara dan timing. Periksa tiap sambungan pada 1×.')+'</small></section></div>'+
  '<div><section class="rv-panel"><h2>'+L('01 · Before video','01 · Sebelum video')+'</h2><small>'+L('Select a time to inspect the join. Check items after review.','Pilih waktu untuk melihat sambungan. Centang setelah diperiksa.')+'</small>'+
  tests.map(([a,b,title,hint],k)=>'<div class="a9line a9check">'+act('range'+k,stamp9(a),'small')+'<div><label><input type="checkbox" data-check9="'+k+'" '+(R.checks.includes(k)?'checked':'')+'> '+E(title)+'</label><small>'+E(hint)+'</small></div></div>').join('')+
- '<p id="gate9" class="a9hold"></p>'+act('accept',L('Approve animatic in demo','Setujui animatic di demo'),'good')+'<div id="continue9" hidden style="margin:12px 0;overflow-wrap:anywhere"><p>'+L('Timing approved. Confirm the images, dialogue, transitions and sound directions to see the video estimate in Studio.','Timing disetujui. Konfirmasi gambar, dialog, transisi dan arahan suara untuk melihat estimasi video di Studio.')+'</p>'+act('finishReview',L('Approve visuals & sound → Video estimate','Setujui visual & suara → Estimasi video'),'good')+'</div><small>'+L('No generation or spending. Review the quote separately.','Tanpa generasi atau belanja. Tinjau penawaran biaya secara terpisah.')+'</small></section>'+
+ '<p id="gate9" class="a9hold"></p>'+act('accept',L('Approve animatic in demo','Setujui animatic di demo'),'good')+act('resumeClean',L('Return to Clean to review timing','Kembali ke Clean untuk tinjau timing'),'good')+'<div id="continue9" hidden style="margin:12px 0;overflow-wrap:anywhere"><p>'+L('Timing approved. Confirm the images, dialogue, transitions and sound directions to see the video estimate in Studio.','Timing disetujui. Konfirmasi gambar, dialog, transisi dan arahan suara untuk melihat estimasi video di Studio.')+'</p>'+act('finishReview',L('Approve visuals & sound → Video estimate','Setujui visual & suara → Estimasi video'),'good')+'</div><small>'+L('No generation or spending. Review the quote separately.','Tanpa generasi atau belanja. Tinjau penawaran biaya secara terpisah.')+'</small></section>'+
  '<section class="rv-panel"><h3>'+L('Notes at playhead','Catatan di playhead')+'</h3><textarea class="rv-field" id="draft9" rows="2" placeholder="'+L('Where does the action jump?','Di mana gerakan terasa patah?')+'">'+E(R.draft||'')+'</textarea><div class="a9row">'+act('note',L('Request change','Minta revisi'))+act('export',L('Export decisions','Ekspor keputusan'))+'</div><div id="notes9"></div></section>'+
  '<section class="rv-panel"><h2>'+L('02 · Motion & lip-sync','02 · Gerak & lip-sync')+'</h2><p id="result9" class="a9hold"></p><small>'+L('Use the full episode with final sound. Check first and last syllables, pauses, correct mouth and listener. Recheck after dubbing.','Pakai episode lengkap dengan audio final. Cek suku kata awal dan akhir, jeda, mulut pembicara dan respons pendengar. Uji ulang setelah sulih suara.')+'</small>'+
  (post&&url?'<fieldset style="border:0;padding:0;min-width:0" disabled id="qa9">'+motionChecks.map((s,i)=>'<label><input type="checkbox" data-motion9="'+i+'" '+(R.motion.includes(i)?'checked':'')+'> '+s+'</label>').join('')+cues.map(({f,i})=>'<div class="a9row">'+act('kf'+i,f.id+' · '+stamp9(frameTimes[i]),'small')+'<span>'+E(f.dialogue)+'</span><select class="rv-field" aria-label="'+f.id+' lip-sync" data-line9="'+i+'">'+['Pending','Pass','Early','Late','Wrong speaker','Occluded'].map((s,k)=>option(s,L(s,['Belum dicek','Sesuai','Terlalu awal','Terlambat','Salah pembicara','Mulut tertutup'][k]),R.lines[i]||'Pending')).join('')+'</select></div>').join('')+'</fieldset>':act('motion',L('Open footage QA','Buka QA footage')))+
@@ -267,13 +267,16 @@ function review9(){
  function status(){
  $('guide9').textContent=R.direction==='AI Flexible'?L('Let AI smooth gestures and choose camera paths across beats.','Biarkan AI menyambung gestur dan memilih lintasan kamera antarbeat.'):R.direction==='Guided'?L('Follow camera intent with natural timing.','Ikuti arah kamera dengan ritme alami.'):L('Respect exact paths and marked cuts.','Ikuti lintasan dan cut yang ditetapkan.');
  $('gate9').textContent=state.animatic&&R.ok?L('Timing approved in demo','Timing disetujui di demo'):!sourceGood()?L('Resolve missing or rejected images.','Selesaikan gambar yang hilang atau ditolak.'):R.checks.length+' / '+tests.length+' · '+L('Close revision notes before approval.','Tuntaskan catatan revisi sebelum persetujuan.');
- const done=!post&&state.animatic&&R.ok&&pass();
+ const done=state.animatic&&R.ok&&pass();
+ const goClean=page.querySelector('[data-a9="resumeClean"]');
+ goClean.hidden=!post||!!done;goClean.style.display=post&&!done?'inline-flex':'none';
  $('continue9').hidden=!done;
  const acc=page.querySelector('[data-a9="accept"]');
- acc.style.display=done?'none':'';
+ acc.style.display=done||post?'none':'';
  acc.disabled=!pass()||post;
  const next=page.querySelector('[data-a9="finishReview"]');
  next.style.cssText='white-space:normal;max-width:100%;height:auto;min-height:44px';
+ if(done&&guided&&post)$('continue9').querySelector('p').textContent=L('Timing approved. Motion and lip-sync are checked after video production. You can continue to the estimate now.','Timing disetujui. Gerak dan lip-sync diperiksa setelah video dibuat. Sekarang lanjut ke estimasi video.');
  if(done&&!guided){next.textContent=L('Continue to visual review','Lanjut ke review visual');$('continue9').querySelector('p').textContent=L('Timing approved. Check remaining visuals, transitions and sound before approval.','Timing disetujui. Periksa visual, transisi dan suara sebelum persetujuan.')}else if(done&&(!state.budget.chosen||quote().after<0))next.textContent=L('Return to adjust budget','Kembali untuk mengatur bujet');
  const good=post&&valid&&motionChecks.every((_,i)=>R.motion.includes(i))&&cues.every(({i})=>R.lines[i]==='Pass')&&!R.notes.some(n=>n.post&&!n.done);
  $('result9').textContent=good?L('Manual checks passed for this file','Pemeriksaan manual file ini lulus'):!post||!valid?L('Unverified · requires real footage with final audio.','Belum terverifikasi · perlu footage dengan audio final.'):cues.filter(({i})=>R.lines[i]==='Pass').length+' / '+cues.length+' · '+L('Check motion and speech before accepting.','Periksa gerak dan ucapan sebelum menerima.');
@@ -315,8 +318,9 @@ function review9(){
  const a=e.target.closest('[data-a9]')?.dataset.a9;if(!a)return;
  const n=Number(a.match(/\d+$/)?.[0]);
  if(variants.some(([v])=>a===v)){cut9=a;review9();return}
- if(a==='finishReview'&&!guided&&R.ok&&pass()&&!post){stop9();tab='grid';render();window.scrollTo(0,0);return}
- if(a==='finishReview'&&guided&&!post&&pass()&&R.ok&&state.animatic){stop9();if(!state.budget.chosen||quote().after<0)return saveExit();route('easy-confirm-visual');return}
+ if(a==='resumeClean'){stop9();cut9='clean';review9();$('gate9').scrollIntoView({block:'center'});return}
+ if(a==='finishReview'&&!guided&&R.ok&&pass()){stop9();tab='grid';render();window.scrollTo(0,0);return}
+ if(a==='finishReview'&&guided&&pass()&&R.ok&&state.animatic){stop9();if(!state.budget.chosen||quote().after<0)return saveExit();route('easy-confirm-visual');return}
  if(a==='back'){stop9();easyVisual=true;render();return}
  if(a==='play')return play();
  if(a==='prev'||a==='next')return choose(index()+(a==='prev'?-1:1));
