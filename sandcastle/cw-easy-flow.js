@@ -60,7 +60,8 @@ function overview(){const o=series(),b=budget(),count=n(),q=estimate(),saved=s.e
 function episodeBody(){const e=ep(),draft=s.step===11&&s.bundle?.episodeId===e?.id?s.bundle:null,o=series(),r=o.rows[s.episode]||{},x=id=>draft?.items.find(v=>v.id===id)?.text||({story:e?.saved?.detail,script:e?.saved?.script,scenes:e?.prep?.text,continuity:e?.saved?.continuity}[id])||'';
  return '<div class="easy-heading"><div><h2>'+safe(unit()+' '+(s.episode+1)+' — '+(r.title||e?.title||''))+'</h2><small>'+safe((r.beat||'')+direction(r))+'</small></div>'+stateChip(e?.saved?L('Story saved','Cerita tersimpan'):L('Review','Perlu review'),!!e?.saved)+'</div>'+card(L('Episode direction','Arah episode'),'<p>'+safe(r.end||'')+'</p>'+part('story',L('Full story & beats','Cerita & beat lengkap'),x('story'))+part('script',L('Script & dialogue','Naskah & dialog'),x('script'))+part('scenes',video()?L('Storyboard / shot plan','Storyboard / rencana shot'):L('Panel plan','Rencana panel'),x('scenes'))+part('continuity',L('Continuity','Kontinuitas'),x('continuity')))+(draft?card(L('Optional details','Detail opsional'),['characters','style','locations'].map(id=>part(id,draft.items.find(v=>v.id===id)?.title||id,draft.items.find(v=>v.id===id)?.text||'')).join('')):'')};
 const lineNames=()=>video()?[L('Keyframe plan','Rencana keyframe'),L('Images & dialogue','Gambar & dialog'),L('Visual & sound review','Review visual & suara'),L('Video, soundtrack & subtitles','Video, soundtrack & subtitle')]:[L('Panel plan','Rencana panel'),L('Panel images','Gambar panel'),L('Final review','Review akhir')];
-function sourceSignature(){let h=2166136261;for(const c of JSON.stringify([s.title,ep()?.saved,ep()?.prep,productionNow()?.source]))h=Math.imul(h^c.charCodeAt(0),16777619);return productionNow()?.source+'|'+(h>>>0).toString(16)}
+function personalHost(){try{return parent.location.origin===location.origin&&parent.CWPersonalAttach?parent:null}catch{return null}}
+function sourceSignature(){let h=2166136261;for(const c of JSON.stringify([s.title,ep()?.saved,ep()?.prep,productionNow()?.source]))h=Math.imul(h^c.charCodeAt(0),16777619);const ref=personalHost()?.CWPersonalID(scope());return productionNow()?.source+'|'+(h>>>0).toString(16)+(ref?'|'+ref:'')}
 function planState(){const q=scope(),r=rd(pk(q));return r&&r.signature===sourceSignature()?r:null}
 function visualState(){const v=rd(rk(scope())),r=planState();return r&&v?.easyPlanSignature===r.signature+'|'+r.revision?v:null}
 function prodPhase(){const p=productionNow();if(!p)return 0;if(!planState()?.approved)return 0;if(!p.steps[12]?.items?.length||p.steps[12].stale)return 1;if(video()&&(!visualState()?.approved||visualState()?.easyPlanSignature!==planState().signature+'|'+planState().revision))return 2;return 3}
@@ -112,6 +113,10 @@ render=function(){ $('sendform').hidden=false;$('message').setCustomValidity('')
 
  // Story overview has one series amount distinguished from the per-episode cap. Keep episode budget above editor/chat.
  const row=$('guideBudgetRow');if(row&&pane==='series')row.querySelector('.guide-budget-balance').innerHTML='<small>'+L('Estimated series total','Estimasi total series')+'</small><strong>'+safe(M(estimate().total*n()))+'</strong>';
+ if(pane==='episode'||(pane==='production'&&prodPhase()<=1)){
+ const target=s.view==='editor'?$('editor'):$('actions');
+ personalHost()?.CWPersonalAttach(target.querySelector('.easy-work')||target,scope,s.uiLang==='id',()=>render(),video());
+ }
  snapshot();
 };
 function selectEpisode(i){if(!series()?.approved||i<0||i>=n())return;if(i===s.episode){s.easyPane='';if(ep()?.production)s.step=ep().production.stage||12;render();return}const prior=ep();if(prior&&s.step===11&&s.bundle)prior.easyBundle=clone(s.bundle);if(i===s.episodes.length&&s.episodes[i-1]?.saved){s.easyPane='';newEpisode();startBundle();return}if(i>=s.episodes.length)return;s.episode=i;s.easyPane='';const e=ep();if(e.production){s.step=e.production.stage||12;render()}else if(e.saved){s.step=10;render()}else if(e.easyBundle){s.bundle=clone(e.easyBundle);s.step=11;render()}else startBundle()};
