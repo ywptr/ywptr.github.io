@@ -31,3 +31,117 @@ render();
 if(/^#keyframes-(easy|advanced)$/.test(location.hash))window.CWReviewOpen(location.hash.endsWith('advanced'),false,true,{scope:{project:'naomi-ethan-demo',episode:'ep-02',rev:1,label:'Bagaimana Kalau Gagal Lagi?',series:'Naomi & Ethan',format:'drama',duration:60}});
 if(location.hash==='#production-review')window.CWReviewOpen(false,false,true);
 })();
+
+// Session-only personal references. Never persist media or send it to providers.
+(()=>{
+ const profiles=[], picks=new Map();
+ const css=` .paBox{display:block;background:#fff;color:#27203d;border:1px solid #dfd2f5;border-radius:16px;padding:14px;margin:10px 0;font:14px/1.5 system-ui;text-align:left;min-width:0;max-width:100%;overflow-wrap:anywhere;box-sizing:border-box}
+ .paBox *{box-sizing:border-box;min-width:0;max-width:100%}
+ .paBox summary{cursor:pointer;color:#6323b1;font-weight:700;padding:5px 0}
+ .paBox .paBody,.paBox .paNew{display:grid;gap:12px}
+ .paBox [hidden]{display:none!important}
+ .paBox .paHint{font-size:13px;color:#655974;margin:4px 0}
+ .paBox label{display:grid;gap:5px;font:600 14px/1.45 system-ui;color:#352749;margin:0}
+ .paBox button,.paBox input:not([type=checkbox]),.paBox select{display:block;width:100%;height:auto;white-space:normal;min-height:44px;border-radius:10px;border:1px solid #d9cce7;background:white;padding:9px;color:#362449;font:inherit;margin:0}
+ .paBox button{cursor:pointer;color:#6822b9;font-weight:650}
+ .paBox button.paGo{background:#7024cf;color:white}
+ .paBox .paCheck{display:flex;align-items:flex-start;gap:9px;font-weight:400}
+ .paBox input[type=checkbox]{flex:none;width:19px;height:19px;margin:2px 0;accent-color:#7024cf}
+ .paBox img{width:70px;height:84px;object-fit:cover;border-radius:9px}
+ .paBox audio{display:block;width:100%;height:46px}
+ .paBox .paPreview{display:flex;gap:12px;align-items:center;background:#f6f2fc;border-radius:12px;padding:10px}
+ .paBox .paPreview:empty,.paBox [role=alert]:empty{display:none}
+ .paBox [role=alert]{color:#972844}
+ .paBox .paRow{display:flex;flex-wrap:wrap;gap:8px}
+ .paBox .paRow>*{flex:1 1 155px}
+ .paBox .paFocus{font-size:17px;font-weight:700}
+ .paBox button:hover{box-shadow:0 0 0 2px #d6b5ff}
+ `;
+ const lang=()=>document.documentElement.lang==='id';
+ const key=q=>JSON.stringify([q.project,q.episode]);
+ window.CWPersonalID=q=>picks.get(key(q))||'';
+ function markup(id,expanded,episode=false,video=true){
+ const t=(en,indo)=>id?indo:en;
+ const voice=[t('Choose later','Pilih nanti'),t('My voice','Suara saya'),t('My synthetic voice','Suara sintetis buatan saya'),t('Licensed voice','Suara berlisensi'),t('Recorded dialogue','Rekaman dialog siap pakai')];
+ return `<details class="paBox" ${expanded?'open':''}><summary>${video?t('My avatar & voice','Avatar & suara saya'):t('My avatar','Avatar saya')} <span class="paCurrent"></span></summary>
+ <div class="paBody"><div class="paHint">${t('Optional. Private demo in this page only. Reloading clears files. No AI generation, cloning or charges.','Opsional. Demo privat di halaman ini. File hilang saat halaman dimuat ulang. Tanpa generasi AI, kloning, atau biaya.')}</div>
+ <label>${t('Character Library','Koleksi karakter')}<select class="paSaved"><option value="">＋ ${t('New reference','Referensi baru')}</option></select></label>
+ <div class="paPreview"></div><audio controls hidden></audio>
+ <div class="paNew">
+ <label>${t('Character name','Nama karakter')}<input class="paName" maxlength="60" placeholder="${t('e.g. Naomi','Misalnya Naomi')}"></label>
+ <div class="paRow"><label>${t('Image source','Sumber gambar')}<select class="paKind"><option value="self">${t('My photo','Foto saya')}</option><option value="avatar">${t('My own avatar','Avatar buatan saya')}</option><option value="authorized">${t('Authorized person','Orang yang memberi izin')}</option></select></label>
+ <label>${t('Photo or avatar','Foto atau avatar')}<input class="paImage" type="file" accept="image/png,image/jpeg,image/webp"></label></div>
+ <div ${video?'':'hidden'}><label>${t('Voice or dialogue','Suara atau dialog')}<select class="paVoice">${voice.map((x,i)=>'<option value="'+i+'">'+x+'</option>').join('')}</select></label>
+ <div class="paSound" hidden><label>${t('Choose audio','Pilih audio')}<input type="file" class="paAudio" accept=".wav,audio/wav"></label>
+ <div class="paHint paLimit"></div>
+ <label class="paCheck paLock"><input type="checkbox" checked>${t('Keep this voice for the character','Kunci suara ini untuk karakter')}</label></div></div>
+ <label class="paCheck"><input class="paRights" type="checkbox">${t('I own these files or have permission to use this likeness and audio for this project.','Saya memiliki hak atau izin untuk menggunakan gambar dan audio ini dalam proyek ini.')}</label>
+ </div>
+ <div role="alert"></div><button type="button" class="paGo"></button>
+ ${episode?'<button type="button" class="paClear">'+t('Continue without reference','Lanjut tanpa referensi')+'</button>':''}
+ <div role="status"></div></div></details>`
+ }
+ function bind(box,q,id,refresh,video=true){
+ if(!box||box.dataset.bound)return;
+ if(!q&&location.hash==='#personal-avatar')box.open=true;
+ box.dataset.bound='1';
+ const d=box.ownerDocument,t=(en,i)=>id?i:en;
+ if(!d.getElementById('paCSS')){let st=d.createElement('style');st.id='paCSS';st.textContent=css;d.head.append(st)}
+ const el=s=>box.querySelector(s),pick=el('.paSaved'),kind=el('.paKind'),voice=el('.paVoice'),img=el('.paImage'),wav=el('.paAudio'),a=el('audio'),err=el('[role=alert]'),status=el('[role=status]');
+ let photo='',sound='';
+ const current=q&&window.CWPersonalID(q());
+ for(const p of profiles)if(video||p.referenceUrl)pick.add(new Option(p.name,p.uid,false,p.uid===current));
+ function draw(){
+ const p=profiles.find(x=>x.uid===pick.value);
+ err.textContent=status.textContent='';
+ el('.paNew').hidden=!!p;
+ el('.paSound').hidden=voice.value==='0';
+ const dialogue=voice.value==='4';
+ el('.paLock').hidden=dialogue;
+ el('.paLimit').textContent=dialogue?t('Hobby+ · finished dialogue, no cloning','Hobby ke atas · dialog siap pakai tanpa kloning'):t('Starter+ · PCM WAV up to 60 s and 20 MiB','Mulai Starter · PCM WAV maksimal 60 detik dan 20 MiB');
+ wav.accept=dialogue?'audio/*':'.wav,audio/wav';
+ const url=p?p.referenceUrl:photo,au=video&&(p?p.audioUrl:sound);
+ const preview=el('.paPreview');preview.replaceChildren();
+ if(url){const i=d.createElement('img');i.src=url;i.alt=t('Portrait preview','Pratinjau potret');preview.append(i)}
+ if(p){let info=d.createElement('div');info.textContent=p.name+(au?' · '+voice.options[p.voiceKind].text+(p.voiceLocked?t(' · Locked',' · Terkunci'):''):'');preview.append(info)}
+ a.hidden=!au;if(au)a.src=au;else{a.pause();a.removeAttribute('src')}
+ el('.paGo').textContent=p?(q?t('Use in this episode','Pakai di episode ini'):t('New reference','Tambah referensi baru')):q?t('Save & use in episode','Simpan & pakai di episode'):t('Save to Library','Simpan ke Library');
+ }
+ if(current)el('.paCurrent').textContent=' · '+profiles.find(x=>x.uid===current)?.name;
+ pick.onchange=draw;
+ img.onchange=()=>{if(photo)URL.revokeObjectURL(photo);photo=img.files[0]?URL.createObjectURL(img.files[0]):'';draw()};
+ wav.onchange=()=>{if(sound)URL.revokeObjectURL(sound);sound=wav.files[0]?URL.createObjectURL(wav.files[0]):'';draw()};
+ voice.onchange=()=>{wav.value='';wav.onchange()};
+ if(q)el('.paClear').onclick=()=>{picks.delete(key(q()));refresh()};
+ el('.paGo').onclick=()=>{
+ const fail=(en,i)=>err.textContent=t(en,i);
+ let p=profiles.find(x=>x.uid===pick.value);
+ if(p&&!q){pick.value='';draw();return}
+ if(!p){
+ const name=el('.paName').value.trim(),f=wav.files[0],v=+voice.value;
+ if(!name||(!photo&&!v))return fail('Enter a name and add a picture or audio.','Isi nama dan tambahkan gambar atau audio.');
+ if(photo&&!/^image\/(jpeg|png|webp)$/.test(img.files[0].type))return fail('Use JPG, PNG or WebP.','Gunakan JPG, PNG, atau WebP.');
+ if(v&&(!f||a.error||!Number.isFinite(a.duration)))return fail('Choose playable audio and wait for the preview.','Pilih audio yang dapat diputar dan tunggu pratinjau.');
+ if(v&&v!==4&&(!/\.wav$/i.test(f.name)||a.duration>60||f.size>20971520))return fail('Use WAV up to 60 s and 20 MiB.','Gunakan WAV maksimal 60 detik dan 20 MiB.');
+ if(!el('.paRights').checked)return fail('Confirm your rights first.','Konfirmasi hak penggunaan terlebih dahulu.');
+ const uid='pa-'+Date.now()+'-'+profiles.length;
+ p={uid,name,owner:'workspace-character-library',personality:'',voice:'',outfit:'Default outfit',portrait:false,turnaround:false,cover:'hero',assets:[],version:1,avatarKind:photo?kind.value:null,rightsConfirmed:true,referenceName:img.files[0]?.name,referenceUrl:photo,audioUrl:sound,voiceKind:v,voiceLocked:!!v&&v!==4&&el('.paLock input').checked};
+ profiles.push(p);v31SharedEntityCatalog().characters.push(p);
+ for(const [type,url] of [['image',photo],['audio',sound]])if(url)v31libraryState().items.unshift({id:uid+type,type,url,preview:type==='image'?url:'',name:name+' · '+type,source:'upload',version:1});
+ if(!q){if(box.hasAttribute('data-project-cast'))cwCastLink(uid);render();let b=document.querySelector('.paBox');if(b){b.open=true;let sel=b.querySelector('.paSaved');sel.value=uid;sel.onchange();b.querySelector('[role=status]').textContent=t('Saved in this session.','Tersimpan dalam sesi ini.');b.scrollIntoView({block:'center'})}return}
+ }
+ picks.set(key(q()),p.uid);refresh()
+ };
+ draw()
+ }
+ window.CWPersonalAttach=(root,q,id,refresh,video)=>{
+ if(!root||root.querySelector('.paBox'))return;
+ root.insertAdjacentHTML('afterbegin',markup(id,false,true,video));bind(root.querySelector('.paBox'),q,id,refresh,video)
+ };
+ cwCastAvatarForm=project=>markup(lang(),location.hash==='#personal-avatar').replace('<details ',project?'<details data-project-cast ':'<details ');
+ const oldRender=render;
+ render=function(...args){const result=oldRender.apply(this,args);document.querySelectorAll('.paBox').forEach(b=>bind(b,null,lang()));return result};
+ function open(){if(location.hash==='#personal-avatar'){choosePersona('creator');navigate('Library');requestAnimationFrame(()=>{let b=document.querySelector('.paBox');if(b){b.open=true;b.scrollIntoView({block:'center'})}})}}
+ window.addEventListener('hashchange',open);
+ if(location.hash==='#personal-avatar')open();else document.querySelectorAll('.paBox').forEach(b=>bind(b,null,lang()))
+})();
