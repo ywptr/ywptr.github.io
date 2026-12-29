@@ -156,3 +156,101 @@ if(location.hash==='#production-review')window.CWReviewOpen(false,false,true);
  window.addEventListener('hashchange',open);
  if(location.hash==='#personal-avatar')open();else document.querySelectorAll('.paBox').forEach(b=>bind(b,null,lang()))
 })();
+
+// B2C plan permissions. Isolated simulator; no account or billing writes.
+(()=>{
+const features=[
+ ['reference_image','Image references','Referensi gambar',0],
+ ['personal_avatar','Personal avatar','Avatar pribadi',0],
+ ['character_continuity','Character consistency','Konsistensi karakter',0],
+ ['catalog_voice','Voice catalog','Katalog suara',0],
+ ['finished_dialogue','Recorded dialogue','Rekaman dialog siap pakai',1],
+ ['custom_voice','Custom voice profile','Profil suara kustom',2],
+ ['voice_clone','Voice cloning','Kloning suara',2],
+ ['voice_design','AI voice design','Desain suara AI',2],
+ ['cross_project','Cross-project reuse','Pakai ulang lintas proyek',2]
+];
+const known=['cw-free','cw-hobby','cw-starter','cw-creator','cw-pro'];
+const plans=()=>[{id:'cw-free',name:'Free'},...CWPrice.catalog.filter(p=>p.active)];
+const L=(en,id)=>document.documentElement.lang==='id'?id:en;
+const initial=p=>features.map(f=>known.indexOf(p.id)>=f[3]);
+const saved=new Map(),draft=new Map();
+let tab='cw-starter',notice='',revision=1;
+const read=p=>saved.get(p.id)||initial(p);
+const values=p=>draft.get(p.id)||read(p);
+const dirty=p=>values(p).some((v,i)=>v!==read(p)[i]);
+function panel(){
+ const list=plans(),n=list.filter(dirty).length;
+ if(!list.some(p=>p.id===tab))tab=list[0].id;
+ const mobile=matchMedia('(max-width: 700px)').matches;
+ const cols=mobile?list.filter(p=>p.id===tab):list;
+ const label=f=>L(f[1],f[2]);
+ const invalid=list.filter(p=>{const a=values(p);return a[1]&&!a[0]||(a[6]||a[7])&&!a[5]});
+ return `<section id="cwRights" class="card" aria-labelledby="cwRightsTitle">
+ <style>
+ #cwRights{margin:12px 0 20px;padding:clamp(12px,2vw,22px);min-width:0;max-width:100%;overflow-wrap:anywhere;scroll-margin-top:96px;color:#272039}
+ #cwRights *{box-sizing:border-box;min-width:0}
+ #cwRights .avBar{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:space-between}
+ #cwRights h2{font-size:19px;margin:4px 0;line-height:1.3}
+ #cwRights small{font-size:12px;color:#695981}
+ #cwRights p{font-size:13px;line-height:1.5;margin:7px 0 12px}
+ #cwRights button{border:1px solid #d7c9eb;background:white;color:#612099;border-radius:10px;padding:9px 12px;min-height:44px;white-space:normal;cursor:pointer;font:600 13px system-ui}
+ #cwRights button[aria-pressed=true],#cwRights button[data-avop=save]{background:#6923bd;color:#fff}
+ #cwRights button:disabled{opacity:.52;cursor:default}
+ #cwRights .avRow{display:grid;grid-template-columns:minmax(100px,2.1fr) repeat(${cols.length},minmax(0,1fr));align-items:center;border-bottom:1px solid #ece7f3;font-size:13px;line-height:1.35}
+ #cwRights .avRow>*{text-align:center;padding:5px 2px}
+ #cwRights .avRow>:first-child{text-align:left;padding-left:6px}
+ #cwRights .avHead{background:#f4edff;border-radius:10px 10px 0 0;color:#552386;font-weight:650;margin-top:12px}
+ #cwRights label{display:grid;place-items:center;min-height:44px;cursor:pointer;margin:0}
+ #cwRights input[type=checkbox]{appearance:auto;width:21px;height:21px;accent-color:#7222c9;margin:0;cursor:pointer}
+ #cwRights .diff{background:#fff2cf}
+ #cwRights [role=alert]{color:#a23125;font-weight:600}
+ #cwRights [role=status]{color:#20634f}
+ #cwRights .avBottom{margin-top:12px}
+ #cwRights .avBottom button{flex:1 1 118px}
+ </style>
+ <div class="avBar"><div><small>STUDIO B2C · ${L('PLAN ACCESS','AKSES PAKET')}</small><h2 id="cwRightsTitle">${L('Avatars & voices','Avatar & suara')}</h2></div><small>${L('Demo version','Versi demo')} ${revision}</small></div>
+ <p>${L('Check a feature to include it in a plan. Changes last until reload.','Centang fitur yang termasuk dalam paket. Perubahan berlaku di demo sampai halaman dimuat ulang.')}</p>
+ ${mobile?'<div class="avBar">'+list.map(p=>'<button type="button" data-avop="tab" data-plan="'+esc(p.id)+'" aria-pressed="'+(tab===p.id)+'">'+esc(p.name)+(dirty(p)?' *':'')+'</button>').join('')+'</div>':''}
+ <div class="avRow avHead"><span>${L('Feature','Fitur')}</span>${cols.map(p=>'<span>'+esc(p.name)+'<br><small>'+values(p).filter(Boolean).length+'/'+features.length+'</small></span>').join('')}</div>
+ ${features.map((f,i)=>'<div class="avRow"><span>'+label(f)+(i===6||i===7?' *':'')+'</span>'+cols.map(p=>'<label class="'+(values(p)[i]!==read(p)[i]?'diff':'')+'"><input type="checkbox" data-avindex="'+i+'" data-plan="'+esc(p.id)+'" aria-label="'+esc(p.name+' · '+label(f))+'" '+(values(p)[i]?'checked':'')+'></label>').join('')+'</div>').join('')}
+ <p>* ${L('Provider support and permission checks still apply. No generation or billing.','Dukungan penyedia dan verifikasi izin tetap diperlukan. Tidak ada generasi atau biaya.')}</p>
+ ${invalid.length?'<p role="alert">'+invalid.map(p=>esc(p.name)).join(', ')+' — '+L('Avatar needs image references. Cloning and AI design need a custom voice profile.','Avatar memerlukan referensi gambar. Kloning dan desain suara AI memerlukan profil suara kustom.')+'</p>':''}
+ <div role="status">${n?n+L(' plan(s) changed. Yellow marks pending changes.',' paket berubah. Kuning menandai perubahan yang belum disimpan.'):notice}</div>
+ <div class="avBar avBottom"><button type="button" data-avop="defaults">${L('Reset all plans','Reset semua paket')}</button><button type="button" data-avop="cancel" ${n?'':'disabled'}>${L('Discard all edits','Batalkan semua edit')}</button><button type="button" data-avop="save" ${n&&!invalid.length?'':'disabled'}>${L('Save demo','Simpan demo')}</button></div></section>`
+}
+function redraw(){const box=document.getElementById('cwRights');if(box)box.outerHTML=panel()}
+document.addEventListener('change',e=>{
+ const c=e.target;if(!c.matches('#cwRights input[data-avindex]'))return;
+ const p=plans().find(x=>x.id===c.dataset.plan);if(!p)return;
+ const v=values(p).slice();v[+c.dataset.avindex]=c.checked;draft.set(p.id,v);notice='';redraw();
+ Array.from(document.querySelectorAll('#cwRights input')).find(x=>x.dataset.plan===c.dataset.plan&&x.dataset.avindex===c.dataset.avindex)?.focus({preventScroll:true})
+});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('#cwRights [data-avop]');if(!b||b.disabled)return;
+ notice='';
+ switch(b.dataset.avop){
+ case 'tab':tab=b.dataset.plan;break;
+ case 'defaults':for(const p of plans())draft.set(p.id,initial(p));break;
+ case 'cancel':draft.clear();break;
+ case 'save':for(const p of plans())saved.set(p.id,values(p).slice());draft.clear();revision++;notice=L('Saved in this demo only.','Tersimpan di demo ini saja.');break;
+ }redraw()
+});
+matchMedia('(max-width: 700px)').addEventListener('change',redraw);
+const adminPage=adminContent;
+adminContent=function(){const body=adminPage();return (platform()&&S.page==='Usage & Finance'&&S.ufTab==='Pricing & Margins'&&!body.includes('#avatar-voice-plans')?'<a href="#avatar-voice-plans" class="btn">'+L('Manage avatar & voice access','Atur akses avatar & suara')+'</a>':'')+body};
+const before=cwEconomics;
+cwEconomics=function(admin=false){
+ const jump='<a href="#avatar-voice-plans" class="btn">'+L('Manage avatar & voice access','Atur akses avatar & suara')+'</a>';
+ return (platform()?(admin?panel():jump):'')+before(admin)
+};
+function openPanel(){
+ if(location.hash==='#avatar-voice-plans'){
+ choosePersona('super');navigate('CastleWorld Plans & Discounts');
+ requestAnimationFrame(()=>document.getElementById('cwRights')?.scrollIntoView({block:'start'}))
+ }
+}
+window.addEventListener('hashchange',openPanel);
+if(location.hash==='#avatar-voice-plans')openPanel();
+else if(platform())render();
+})();
