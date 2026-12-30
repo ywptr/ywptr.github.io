@@ -277,5 +277,65 @@ window.addEventListener('pageshow',checkReturn);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)checkReturn()});
 window.addEventListener('message',e=>{if(e.origin===location.origin&&e.data?.channel==='cw-production-review'&&s.project&&e.data.key===rk(scope()))checkReturn()});
 window.addEventListener('storage',e=>{if(!easy()||!s.project||!productionNow())return;const q=scope();if(e.key===pk(q)){const r=planState();if(r){const p=productionNow();if(p.easyPrepSignature&&p.easyPrepSignature!==r.revision){for(const i of [12,13,14,15,16])if(p.steps[i])p.steps[i].stale=true;p.finished=false;p.stage=12;s.step=12;}if(r.approved&&!p.easyPlanAnnounced){p.easyPlanAnnounced=true;msg('assistant',L('Keyframe plan approved. Review the preparation estimate next.','Rencana keyframe disetujui. Berikutnya review estimasi persiapan.'))}else if(!r.approved)p.easyPlanAnnounced=false;render()}}if(e.key===rk(q)||e.key===bk(q)){if(e.key===rk(q)&&productionNow().easyVisualRevision&&visualState()?.revision!==productionNow().easyVisualRevision){productionNow().finished=false;productionNow().stage=14;s.step=14}render()}});
+
+// Post-motion fixture. No provider, personal media, or billing requests.
+const reviewCases=()=>[
+ ['00:10–00:15',L('Seating & table','Posisi duduk dan meja'),L('The table looks smaller and both actors sit too close.','Meja tampak mengecil dan posisi duduk terlalu dekat.'),L('Match the approved wide shot. Exclude rejected staging.','Ikuti posisi awal di master yang disetujui. Singkirkan komposisi yang ditolak.'),'M08 v003',true],
+ ['00:27–00:33',L('Face continuity','Konsistensi wajah'),L('Naomi looks different as she turns. Check angle and expression.','Wajah Naomi terlihat berubah saat menoleh. Periksa sudut dan ekspresinya.'),L('Compare the approved portrait and Pilot A. Try one longer take with a stable gaze.','Bandingkan potret acuan dan Pilot A. Coba satu klip lebih panjang dengan tatapan stabil.'),'Pilot A',true],
+ ['00:12–00:14',L('Dialogue sync','Sinkronisasi bibir'),L('Possible delay on the short reply. Check the first and last syllables.','Respons pendek mungkin terlambat. Periksa suku kata pertama dan terakhir.'),L('Align picture to the original voice. Listen again at normal speed.','Selaraskan gambar dengan suara asli. Periksa lagi pada kecepatan normal.'),'WAV · 24 fps',false],
+ ['00:50–00:54',L('Gaze & continuity','Tatapan dan kontinuitas'),L('Naomi looks toward the camera. A dark shoulder enters the shot.','Naomi menatap ke arah kamera. Bahu gelap muncul di depan.'),L('Keep her looking at Ethan. Use a clean angle through the final smile.','Pertahankan tatapan ke Ethan. Gunakan sudut tanpa bahu di depan hingga senyum terakhir.'),'R5.2',true]
+];
+function cutState(){
+ const t=productionNow()?.steps?.[14];
+ if(!video()||!t?.items?.length||t.stale||!(s.step===17||s.step===14&&!easy()))return;
+ return t.directorCheck??={index:0,decisions:{},version:1};
+}
+const pendingCut=d=>d&&reviewCases().some((_,i)=>!['keep','checked'].includes(d.decisions[i]));
+function cutPanel(d){
+ const rows=reviewCases(),i=d.index,[time,title,issue,fix,ref,paid]=rows[i],status=d.decisions[i],done=rows.filter((_,j)=>['keep','checked'].includes(d.decisions[j])).length;
+ const control=(a,label,css='soft')=>btn(label,'cut-'+a,css);
+ return '<section class="card cutQA" aria-label="AI Director"><div class="cutTop"><strong>✦ '+L('AI Director review','Review AI Director')+'</strong><small>GPT · '+L('Simulation','Simulasi')+'</small></div><p>'+L('After video generation · EP02 example only. No analysis, media changes or charges.','Setelah video dibuat · Contoh EP02. Tidak ada analisis aktual, perubahan media atau biaya.')+'</p><div role="status"><b>'+done+'/4 '+L('reviewed','ditinjau')+'</b> · '+(done===4?L('Ready for your final decision','Siap untuk keputusan akhir'):L('Check before approval','Periksa sebelum menyetujui'))+'</div><div class="cutNav">'+rows.map(([t,name],j)=>'<button type="button" aria-pressed="'+(i===j)+'" data-act="cut-'+j+'"><small>'+(['keep','checked'].includes(d.decisions[j])?'✓ ':'')+t+'</small>'+name+'</button>').join('')+'</div><div class="cutFocus" tabindex="-1"><strong>'+title+' · '+ref+'</strong><p>'+issue+'</p><p><b>'+L('Suggested edit','Saran revisi')+'</b> · '+fix+'</p>'+
+ (status==='plan'?'<p>'+L('One shot only. Keep all other footage and audio.','Hanya satu shot. Pertahankan klip lain dan audio.')+' '+(paid?L('Try reuse first. If a new take is needed, get a quote and separate approval.','Coba footage lama dulu. Klip baru perlu estimasi dan persetujuan biaya terpisah.'):L('Local trim · 0 new generation credits.','Edit lokal · 0 kredit generasi baru.'))+'</p>':status==='compare'?'<p>'+L('Before','Sebelum')+' · V1 → '+L('Candidate','Kandidat')+' V'+d.version+' · '+L('Text simulation. Check both cuts, speech and expression again.','Simulasi teks. Cek ulang kedua transisi, ucapan dan ekspresi.')+'</p>':status?'<p>'+ (status==='keep'?L('Original retained','Versi awal dipertahankan'):L('Revision reviewed','Revisi ditinjau'))+'</p>':'')+
+ '<div class="cutActions">'+(status==='plan'?control('try',L('Simulate shot revision','Simulasikan revisi shot'),'primary')+control('undo',L('Cancel','Batal')):status==='compare'?control('check',L('Confirm recheck','Konfirmasi cek ulang'),'primary')+control('undo',L('Restore original','Pulihkan versi awal')):status?control('undo',L('Reopen','Tinjau ulang')):control('plan',L('Review fix & cost','Lihat revisi & biaya'),'primary')+control('keep',L('Keep original','Pertahankan versi awal')))+
+ (status&&done<4&&['keep','checked'].includes(status)?control('next',L('Next finding','Temuan berikutnya')):'')+'</div></div></section>'
+}
+const beforeCutRender=render;
+render=function(){
+ beforeCutRender();
+ if(!s.project||easy()&&active()!=='final')return;
+ const d=cutState();if(!d||productionNow().finished&&!productionNow().previewAgain)return;
+ document.querySelectorAll('.cutQA').forEach(el=>el.remove());
+ const root=$(s.view==='chat'?'actions':'editor');
+ root.insertAdjacentHTML('afterbegin',cutPanel(d));
+ if(!d.seen){d.seen=true;requestAnimationFrame(()=>root.querySelector('.cutQA')?.scrollIntoView({block:'start'}))}
+ if(pendingCut(d))document.querySelectorAll('[data-act="production-export"],[data-act="production-next"]').forEach(b=>b.disabled=true);
+ 
+};
+const beforeCutRun=run;
+run=function(a){
+ const d=s.project&&cutState();
+ if(d&&a.startsWith('cut-')){
+  const op=a.slice(4),i=d.index;
+  if(/^[0-3]$/.test(op))d.index=Number(op);
+  else if(op==='next')d.index=Math.max(0,reviewCases().findIndex((_,j)=>!['keep','checked'].includes(d.decisions[j])));
+  else if(op==='undo')delete d.decisions[i];
+  else if(op==='plan'||op==='keep')d.decisions[i]=op;
+  else if(op==='try'&&d.decisions[i]==='plan'){d.decisions[i]='compare';d.version++}
+  else if(op==='check'&&d.decisions[i]==='compare')d.decisions[i]='checked';
+  productionNow().finished=false;render();snapshot();
+  document.querySelector('.cutFocus')?.focus();return;
+ }
+ if(pendingCut(d)&&['production-export','production-next'].includes(a)){document.querySelector('.cutFocus')?.focus();return}
+ return beforeCutRun(a);
+};
+const cutQuery=new URLSearchParams(location.search);
+if(!embedded&&cutQuery.has('directorReview')){
+ keyframeSample({depth:cutQuery.get('directorReview'),uiLang:cutQuery.get('lang')});
+ s.title='Naomi & Ethan';s.episodes.push({...clone(ep()),id:'demo-post-ep-2',title:'Episode 2',targetSecs:60});s.episode=1;s.targetSecs=60;s.view=innerWidth<760?'chat':'split';s.easyPane='final';
+ const p=productionNow();p.stage=s.step=17;p.languages=['id','en'];
+ for(let i=12;i<=16;i++)p.steps[i]={items:[{id:'demo',title:'EP02',text:'Demo',approved:true}],approved:true,stale:false,model:'auto'};
+ s.chat=[];msg('assistant',L('Video simulation complete. Review the four sample findings before export.','Simulasi video selesai. Tinjau empat contoh temuan sebelum ekspor.'));
+}
+
 render();
 })();
