@@ -86,7 +86,7 @@ function acceptInChat(){
 }
 function prodPhase(){const p=productionNow();if(!p)return 0;if(!planState()?.approved)return 0;if(!p.steps[12]?.items?.length||p.steps[12].stale)return 1;if(video()&&(!timingReady()||!visualState()?.approved||visualState()?.easyPlanSignature!==planState().signature+'|'+planState().revision))return 2;return 3}
 function productionBody(){const p=productionNow(),ph=prodPhase(),b=budget(),q=estimate(),r=planState(),vr=visualState(),names=lineNames(),progress=video()&&(ph===3||ph===2&&cinematic())?ph+1:ph;return '<div class="easy-heading"><div><h2>'+L('Produce '+unit()+' ','Produksi '+unit()+' ')+(s.episode+1)+'</h2><small>'+L('One review at a time. Studio handles technical settings.','Tinjau satu tahap dulu. Studio mengatur detail teknisnya.')+'</small></div></div>'+(video()?'<p class="small">'+L('Automatic model selection by shot · Indonesian dialogue defaults to ElevenLabs. Approved voices stay locked.','Model dipilih otomatis per adegan · Dialog Indonesia memakai ElevenLabs secara default. Suara yang disetujui tetap terkunci.')+'</p>':'')+card(L('Production progress','Progres produksi'),'<div class="easy-progress">'+names.map((x,i)=>'<div><span class="'+(i<progress?'done':i===progress?'current':'')+'">'+(i<progress?'✓':i+1)+'</span><div><strong>'+safe(x)+'</strong><small>'+safe(i<progress?L('Done','Selesai'):i===progress?L('Current','Saat ini'):L('Upcoming','Berikutnya'))+'</small></div></div>').join('')+'</div>')+card(ph===0?L('Review the shot plan before generating any media','Periksa adegan sebelum produksi'):ph===1?L('Prepare only the approved media','Siapkan hanya media yang disetujui'):ph===2?(cinematic()?L('Cinematic Animatic Review','Review animatic sinematik'):L('Review keyframes','Review keyframe')):L('Ready for final production','Siap produksi akhir'),'<p>'+safe(ph===0?L('Review each shot, timing, source, dialogue and planned sound. Request revisions to individual shots in the review tab. No image, sound or video has been generated.','Periksa urutan, durasi, dialog, dan suara tiap adegan. Kamu bisa meminta revisi di tab baru sebelum gambar, audio, atau video dibuat.'):ph===1?L('AI reuses eligible assets, then prepares the missing images and dialogue under a separate approved estimate.','AI memakai ulang aset yang sesuai lalu menyiapkan gambar dan dialog yang belum ada berdasarkan estimasi terpisah.'):ph===2&&cinematic()?L('Watch the full sequence. Check pacing, dialogue, transitions and effects. Enter a second to request a change.','Tonton urutan lengkap. Periksa ritme, dialog, transisi dan efek suara. Masukkan detik untuk meminta revisi.'):ph===2?L('Review the illustrative keyframes, dialogue, transitions and audio directions together. Request targeted changes before motion.','Tinjau keyframe ilustratif, dialog, transisi dan arahan suara bersama. Minta revisi bagian terkait sebelum video.'):L('The approved images and dialogue are locked. The demo will prepare video, sound effects, soundtrack and selected subtitle files automatically after cost confirmation.','Gambar dan dialog yang disetujui dikunci. Setelah konfirmasi biaya, demo menyiapkan video, efek suara, soundtrack dan subtitle pilihan secara otomatis.'))+'</p>'+(ph===2?'<p class="state">'+(cwDirector()==='auto'?L('AI review simulation · no video spend','Simulasi review AI · tanpa biaya video'):!cinematic()?((vr?.frames?.length?vr.frames.filter(f=>f.status==='approved').length+'/'+vr.frames.length+' · ':'')+L('The shot plan is approved. Review the images next.','Rencana shot disetujui. Sekarang tinjau gambarnya.')):timingReady()?L('Timing approved. Confirm visuals and sound to continue to the video estimate.','Timing disetujui. Konfirmasi visual dan suara untuk lanjut ke estimasi video.'):L('Open notes must be resolved before timing approval.','Selesaikan catatan revisi sebelum menyetujui timing.'))+'</p>':r?'<p>'+safe(r.rows.filter(x=>x.status==='approved').length+'/'+r.rows.length+' '+L('planned shots approved','rencana shot disetujui'))+'</p>':'')+(vr?.approved?'<div class="state saved">'+L('Visual and sound approved','Visual dan suara disetujui')+'</div>':''))+([1,3].includes(ph)?'':card(L('Production estimate','Estimasi produksi'),'<div class="easy-stats">'+stat(L('Maximum per episode','Batas per episode'),b.chosen?M(b.cap):L('Not set','Belum diatur'))+stat(L('Base estimate','Estimasi dasar'),M(q.total))+'</div>'+(q.total>b.cap?'<p class="easy-warning">'+L('Estimate exceeds budget. Adjust before proceeding.','Estimasi melebihi bujet. Sesuaikan sebelum lanjut.')+'</p>':'')+'<details class="easy-details"><summary>'+L('Cost breakdown','Rincian biaya')+'</summary>'+q.lines.map(x=>'<div class="easy-cost"><span>'+safe(x.name[s.uiLang==='id'?1:0])+'</span><strong>'+safe(M(x.cr))+'</strong></div>').join('')+'</details>'))};
-function finalBody(){const p=productionNow();if(p.finished&&!p.previewAgain&&s.view!=='split')return '';return '<div class="easy-heading"><div><h2>'+L('Final preview · ','Preview akhir · ')+unit()+' '+(s.episode+1)+'</h2><small>'+safe(s.title)+'</small></div>'+stateChip(p.finished?L('Finished','Selesai'):L('Review','Review'),p.finished)+'</div>'+card(L('Episode preview','Preview episode'),'<div class="easy-film"><span>▶</span><b>'+safe(unit()+' '+(s.episode+1))+'</b><small>'+L('Preview placeholder — no media generated','Placeholder preview — tidak ada media dihasilkan')+'</small></div><p>'+L('Review the final cut, audio mix, soundtrack and subtitles. Real Studio uses approved media artifacts.','Review hasil video akhir, audio mix, soundtrack dan subtitle. Studio asli menggunakan artefak media yang disetujui.')+'</p>')+card(L('Deliverables','Hasil produksi'),'<div class="easy-list">'+(video()?[L('MP4 video','Video MP4'),L('Dialogue + soundtrack + SFX','Dialog + soundtrack + efek suara'),'SRT · '+p.languages.map(langName).join(', ')]:[L('Webtoon panels','Panel Webtoon')]).map(x=>'<div>✓ '+safe(x)+'</div>').join('')+'</div>'+details(L('Production details','Detail produksi'),productionProgress()))};
+function finalBody(){const p=productionNow();if(p.finished&&!p.previewAgain&&s.view!=='split')return '';return '<div class="easy-heading"><div><h2>'+L('Final preview · ','Preview akhir · ')+unit()+' '+(s.episode+1)+'</h2><small>'+safe(s.title)+'</small></div>'+stateChip(p.finished?L('Finished','Selesai'):L('Review','Review'),p.finished)+'</div>'+(p.autoVideo?'':card(L('Episode preview','Preview episode'),'<div class="easy-film"><span>▶</span><b>'+safe(unit()+' '+(s.episode+1))+'</b><small>'+L('Preview placeholder — no media generated','Placeholder preview — tidak ada media dihasilkan')+'</small></div><p>'+L('Review the final cut, audio mix, soundtrack and subtitles. Real Studio uses approved media artifacts.','Review hasil video akhir, audio mix, soundtrack dan subtitle. Studio asli menggunakan artefak media yang disetujui.')+'</p>'))+card(L('Deliverables','Hasil produksi'),'<div class="easy-list">'+(video()?[L('MP4 video','Video MP4'),L('Dialogue + soundtrack + SFX','Dialog + soundtrack + efek suara'),'SRT · '+p.languages.map(langName).join(', ')]:[L('Webtoon panels','Panel Webtoon')]).map(x=>'<div>✓ '+safe(x)+'</div>').join('')+'</div>'+details(L('Production details','Detail produksi'),productionProgress()))};
 function actions(pane){const b=budget(),p=productionNow(),o=series();let a='';
  if(pane==='series')a=o.approved?btn(L('Continue current episode','Lanjut episode aktif'),'easy-current','primary')+btn(L('Edit upcoming roadmap','Edit roadmap berikutnya'),'easy-future-edit','soft'):o.pending?proposal(o):btn(L('Approve series & continue','Setujui cerita & lanjut'),'easy-series-approve','primary');
  if(pane==='episode')a=s.step===11?btn(L('Approve & continue to production','Setujui & lanjut ke produksi'),'easy-episode-confirm','primary'):btn(L('Review keyframe plan','Review rencana keyframe'),'easy-start','primary')+btn(L('Revise episode','Revisi episode'),'easy-episode-revise','quiet');
@@ -285,7 +285,7 @@ const reviewCases=()=>[
  ['00:26.18–28.34',L('Dialogue sync','Sinkronisasi bibir'),L('Sync unverified. Check speech against mouth movement throughout.','Sinkronisasi belum terverifikasi. Cocokkan suara dan gerak bibir sepanjang kalimat.'),L('Align picture to the original voice. Listen again at normal speed.','Selaraskan gambar dengan suara asli. Periksa lagi pada kecepatan normal.'),'WAV · 24 fps',false],
  ['00:50–00:54',L('Gaze & continuity','Tatapan dan kontinuitas'),L('Naomi looks toward the camera. A dark shoulder enters the shot.','Naomi menatap ke arah kamera. Bahu gelap muncul di depan.'),L('Keep her looking at Ethan. Use a clean angle through the final smile.','Pertahankan tatapan ke Ethan. Gunakan sudut tanpa bahu di depan hingga senyum terakhir.'),'R5.2',true]
 ];
-function cutState(){
+function cutState(){if(productionNow()?.autoVideo)return;
  const t=productionNow()?.steps?.[14];
  if(!video()||!t?.items?.length||t.stale||!(s.step===17||s.step===14&&!easy()))return;
  const d=t.directorCheck??={index:0,decisions:{},version:1};
@@ -350,5 +350,122 @@ if(!embedded&&cutQuery.has('directorReview')){
  s.chat=[];msg('assistant',L('Video simulation complete. Review the four sample findings before export.','Simulasi video selesai. Tinjau empat contoh temuan sebelum ekspor.'));
 }
 
+// Auto Director: a single episode, one explicit simulated authorization. Photos never enter snapshots.
+let draft=null, job=null, timer=0, photoSet=[], previewId='', mediaDraft;
+const style=document.createElement('style');
+style.textContent=`
+body.autoBrief #layout,body.autoBrief #steps,body.autoBrief .views,body.autoBrief #guideBudgetRow,body.autoBrief .mode-hint,body.autoBrief .easy-budget-picker{display:none!important}
+#autoPanel{box-sizing:border-box;max-width:730px;margin:12px auto 32px;border:1px solid #ded7eb;border-radius:16px;background:white;padding:clamp(14px,3vw,26px);display:grid;gap:15px;color:#241a38;line-height:1.5;overflow-wrap:anywhere}
+#autoPanel *{box-sizing:border-box;min-width:0}
+#autoPanel h2,#autoPanel p{margin:0}
+#autoPanel label{display:grid;gap:5px;font-weight:600}
+#autoPanel small{font-size:13px;font-weight:400;color:#655974}
+#autoPanel input,#autoPanel textarea,#autoPanel select{width:100%;font:inherit;font-weight:400;border:1px solid #d8d1e2;border-radius:9px;padding:10px;background:white}
+#autoPanel textarea{min-height:100px;resize:vertical}
+#autoPanel .apair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:12px}
+#autoPanel button{min-height:44px;white-space:normal}
+#autoPanel .afile{border:1px dashed #bba2df;background:#fcf9ff;border-radius:10px;padding:12px;cursor:pointer;position:relative}
+#autoPanel .afile:focus-within{outline:2px solid #7431b5}
+#autoPanel .afile input{position:absolute;inset:0;opacity:0;cursor:pointer}
+#autoPanel img{width:52px;height:60px;object-fit:cover;border-radius:6px;margin:3px}
+#autoPanel .atotal{padding:14px;background:#f6f0ff;border-radius:10px;display:grid;gap:5px}
+#autoPanel progress{width:100%;accent-color:#7827cd}
+#autoPanel button:disabled{opacity:.5}
+#autoPanel .aerror{color:#a23325}
+.autoFilm{display:grid;gap:10px;padding:14px;background:#f6f0ff;border-radius:12px;overflow-wrap:anywhere}
+.autoFilm canvas{width:100%;max-width:235px;max-height:48vh;object-fit:contain;justify-self:center}
+.autoFilm input{width:100%;min-width:0;accent-color:#792bd1}
+.autoFilm button{min-height:44px}
+`;document.head.append(style);
+function releasePhotos(){photoSet.forEach(x=>URL.revokeObjectURL(x.url));photoSet=[]}
+function drawBrief(panel){
+ const b=s.productionBudget||CWBudget.initial(s.format,targetSecs());
+ if(mediaDraft!==s||draft?.format!==s.format){releasePhotos();mediaDraft=s;draft={format:s.format,idea:s.idea||$('message').value,sec:b.duration||targetSecs(),tier:b.tier,limit:b.chosen?b.cap:null}}
+ const d=draft;
+ panel.innerHTML='<div><small>✦ Auto Director · '+safe(formatLabel())+'</small><h2>'+L('What should your video be about?','Video apa yang ingin kamu buat?')+'</h2></div>'+
+ '<label>'+L('Your idea','Ide kamu')+'<textarea id="autoIdea" required maxlength="4000" placeholder="'+L('Two friends meet again in a restaurant on a rainy night…','Dua sahabat bertemu kembali di restoran saat hujan…')+'"></textarea></label>'+
+ '<div><small>'+L('Optional references · use photos you have permission to use. Local preview only.','Referensi opsional · gunakan foto yang diizinkan. Hanya untuk pratinjau lokal.')+'</small><div class="apair">'+['cast','place'].map((key,i)=>'<div><label class="afile">＋ '+(i?L('Location photos','Foto lokasi'):L('Character photos','Foto karakter'))+'<input type="file" multiple accept="image/png,image/jpeg,image/webp" id="auto-'+key+'"><small>JPG, PNG, WebP · 10 MB / '+L('photo','foto')+'</small><span id="show-'+key+'"></span></label><button type="button" hidden id="clear-'+key+'">'+L('Remove photos','Hapus foto')+'</button></div>').join('')+'</div></div>'+
+ '<div class="apair"><label>'+L('Maximum credits · 1 video','Batas kredit · 1 video')+'<input id="autoCap" type="number" min="1" step="1" required></label><label>'+L('Duration in seconds','Durasi dalam detik')+'<input id="autoSec" type="number" min="5" max="600" step="1" required></label></div>'+
+ '<div class="atotal"><strong id="autoQuote"></strong><small id="autoBalance"></small><details><summary>'+L('Production options','Pilihan produksi')+'</summary><label>'+L('Quality','Kualitas')+'<select id="autoTier"><option value="economy">'+L('Economy','Ekonomi')+'</option><option value="standard">'+L('Standard','Standar')+'</option><option value="premium">Premium</option></select></label><div id="autoCosts"></div></details></div>'+
+ '<p id="autoError" class="aerror" role="alert"></p><small>'+L('One approval covers the script, images, voice, cinematic checks, video, soundtrack and subtitles for this video only. Stops at your limit. No automatic publishing. Demo only, no charge.','Satu persetujuan mencakup naskah, gambar, suara, pemeriksaan sinematik, video, musik dan subtitle untuk satu video ini. Berhenti di batas bujet. Tidak terbit otomatis. Simulasi tanpa biaya.')+'</small>'+
+ '<button type="submit" class="primary" id="autoStart"></button>';
+ const idea=$('autoIdea'),sec=$('autoSec'),cap=$('autoCap'),tier=$('autoTier'),go=$('autoStart');
+ idea.value=d.idea;sec.value=d.sec;tier.value=d.tier;
+ cap.value=d.limit??CWBudget.estimate(s.format,d.sec,d.tier).total;
+ function sync(){
+ d.idea=idea.value;d.sec=sec.valueAsNumber;d.tier=tier.value;
+ const valid=sec.validity.valid&&cap.validity.valid&&Number.isSafeInteger(cap.valueAsNumber);
+ const q=CWBudget.estimate(d.format,d.sec,d.tier),left=cap.valueAsNumber-q.total;
+ $('autoQuote').textContent=valid?L('Estimate · ','Estimasi · ')+M(q.total):L('Check duration and maximum credits.','Periksa durasi dan batas kredit.');
+ $('autoBalance').textContent=valid?(left<0?L('Over budget by ','Melebihi bujet '):L('Estimated remainder · ','Perkiraan sisa · '))+M(Math.abs(left)):'';
+ $('autoBalance').className=left<0?'aerror':'';
+ $('autoCosts').textContent=q.lines.map(x=>L(...x.name)+' '+x.cr).join(' · ');
+ go.textContent=L('Approve & create video','Setujui & buat video')+(valid?' · '+L('up to ','maks. ')+M(+cap.value):'');
+ go.disabled=!valid||left<0||!d.idea.trim()||photoSet.some(x=>!x.ready);
+ return {format:d.format,duration:d.sec,tier:d.tier,cap:+cap.value,estimate:q.total,chosen:true}
+ }
+ for(const key of ['cast','place']){
+ const file=$('auto-'+key),clear=$('clear-'+key),container=$('show-'+key);
+ function display(){const items=photoSet.filter(x=>x.key===key);clear.hidden=!items.length;container.replaceChildren(...items.map(x=>{const img=new Image();img.alt=x.name;img.onload=()=>{x.ready=true;if(panel.isConnected)sync()};img.onerror=()=>{x.ready=false;if(panel.isConnected){$('autoError').textContent=L('Unreadable image. Remove or replace it.','Foto tidak terbaca. Hapus atau ganti.');sync()}};img.src=x.url;x.img=img;return img}));sync()}
+ clear.onclick=()=>{photoSet=photoSet.filter(x=>{if(x.key!==key)return true;URL.revokeObjectURL(x.url);return false});file.value='';$('autoError').textContent='';display()};
+ file.onchange=()=>{const files=[...file.files];if(files.some(x=>!/^image\/(jpeg|png|webp)$/.test(x.type)||x.size>10485760)){file.value='';$('autoError').textContent=L('Use JPG, PNG or WebP up to 10 MB.','Gunakan JPG, PNG atau WebP maksimal 10 MB.');return}
+ $('autoError').textContent='';photoSet.push(...files.map(x=>({key,name:x.name,url:URL.createObjectURL(x),ready:false})));file.value='';display()};display()
+ }
+ cap.oninput=()=>{d.limit=cap.value;sync()};idea.oninput=sync;sec.oninput=sync;tier.onchange=sync;sync();
+ panel.onsubmit=e=>{e.preventDefault();const quote=sync();if(job||s.project||go.disabled)return;
+ job={owner:s,id:Date.now(),quote,idea:d.idea.trim(),references:photoSet.map(x=>x.key),index:0};render()}
+}
+function runAuto(panel,j){
+ const stages=[L('Story and script','Cerita dan naskah'),L('Keyframes and dialogue','Keyframe dan dialog'),L('Cinematic timing and continuity','Timing sinematik dan kontinuitas'),L('Video, music and subtitles','Video, musik dan subtitle'),L('Final quality check','Pemeriksaan kualitas akhir')];
+ panel.innerHTML='<strong>✦ Auto Director · '+L('Simulation','Simulasi')+'</strong><p aria-live="polite" id="autoPhase"></p><progress max="5"></progress><small>'+L('Limit · ','Batas · ')+M(j.quote.cap)+'</small><button type="button">'+L('Cancel','Batalkan')+'</button>';
+ const cancel=()=>{clearTimeout(timer);job=null;render()};
+ panel.querySelector('button').onclick=cancel;
+ function tick(){
+ if(job!==j||!panel.isConnected||j.owner!==s)return;
+ if(j.index<stages.length){$('autoPhase').textContent=stages[j.index];panel.querySelector('progress').value=++j.index;timer=setTimeout(tick,690);return}
+ const b=j.quote,q=CWBudget.estimate(s.format,b.duration,b.tier);
+ if(s.project||s.format!==b.format||q.total!==b.estimate||q.total>b.cap||cwDirector()!=='auto'){cancel();if($('autoError'))$('autoError').textContent=L('Estimate changed. Review before restarting.','Estimasi berubah. Periksa kembali sebelum memulai.');return}
+ const depth=s.depth,history=s.chat.slice();job=null;previewId=j.id;
+ s.idea=j.idea;s.mode='idea';s.seriesCount=1;s.targetSecs=b.duration;s.productionBudget=b;s.depth='easy';s.preferencesConfirmed=true;s.question='ready';prefs();
+ run('create');ensureSeries();series().approved=true;s.easyPane='';startBundle();s.plan={text:planText(),planned_episode_count:1,length_target:b.duration,rev:1};
+ s.bundle.items.forEach(x=>{x.approved=true;x.stale=false});saveBundle(true);beginProduction();
+ const p=productionNow();ep().productionBudget=b;ep().directorChoice='auto';p.autoVideo={id:j.id,quote:b,references:j.references,idea:j.idea,source:p.source};
+ for(let i=12;i<=16;i++)p.steps[i]={items:productionItems(i).map(x=>({...x,approved:true})),approved:true,stale:false,model:'auto'};
+ p.stage=s.step=17;s.depth=depth;s.easyPane='final';s.chat=history;msg('user',j.idea);msg('assistant',L('Your video preview is ready. No credits spent.','Pratinjau video siap. Tidak ada kredit yang terpakai.'));draft=null;render();snapshot()
+ }
+ clearTimeout(timer);tick()
+}
+function autoPlayer(v){
+ const host=$(s.view==='chat'?'actions':'editor'),p=productionNow();
+ if(!host||p.finished&&!p.previewAgain)return;
+ const b=v.quote,box=document.createElement('section');box.className='autoFilm';
+ box.innerHTML='<strong>'+L('Video preview · simulation','Pratinjau video · simulasi')+'</strong><canvas width="540" height="960"></canvas><input type="range" aria-label="'+L('Seconds','Detik')+'" min="0" max="'+b.duration+'" step="0.1" value="0"><button type="button"></button><small>'+L('Silent storyboard using your idea and local references. No AI rendering.','Storyboard tanpa suara dari ide dan referensi lokal. Tanpa render AI.')+'</small><b>'+L('Estimate · ','Estimasi · ')+M(b.estimate)+'</b><span>'+L('Limit · ','Batas · ')+M(b.cap)+' · '+L('Remaining · ','Sisa · ')+M(b.cap-b.estimate)+'</span>';
+ host.prepend(box);const c=box.querySelector('canvas'),ctx=c.getContext('2d'),seek=box.querySelector('input'),play=box.querySelector('button');
+ const photos=v.id===previewId?photoSet.filter(x=>x.ready):[],words=v.idea.split(/\s+/),chunks=[];
+ for(let i=0;i<words.length;i+=9)chunks.push(words.slice(i,i+9).join(' '));
+ let pos=0,last=0,playing=false,raf=0;
+ function paint(){
+ const f=pos/b.duration,idx=Math.min(chunks.length-1,Math.floor(f*chunks.length)),photo=photos[Math.min(photos.length-1,Math.floor(f*photos.length))]?.img;
+ let g=ctx.createLinearGradient(0,0,540,960);g.addColorStop(0,'#352056');g.addColorStop(.52,'#b06f9f');g.addColorStop(1,'#271734');ctx.fillStyle=g;ctx.fillRect(0,0,540,960);
+ if(photo){const k=Math.max(540/photo.naturalWidth,960/photo.naturalHeight);ctx.drawImage(photo,(540-photo.naturalWidth*k)/2,(960-photo.naturalHeight*k)/2,photo.naturalWidth*k,photo.naturalHeight*k)}
+ else{ctx.fillStyle='#ffe1c0';ctx.beginPath();ctx.arc(290+80*f,340-55*f,104,0,Math.PI*2);ctx.fill();for(let i=0;i<3;i++){ctx.fillStyle=['#754e80','#523965','#302345'][i];ctx.beginPath();ctx.moveTo(0,600+75*i);ctx.quadraticCurveTo(240,300+200*i,540,550+74*i);ctx.lineTo(540,960);ctx.lineTo(0,960);ctx.fill()}}
+ ctx.fillStyle='rgba(21,12,40,.48)';ctx.fillRect(0,0,540,960);ctx.fillStyle='#fff';ctx.textAlign='center';ctx.font='bold 21px sans-serif';ctx.fillText('CASTLEWORLD   /   AUTO DIRECTOR',270,80);ctx.font='bold 38px sans-serif';
+ let line='',y=580;for(const word of chunks[idx].split(' ')){if(line&&ctx.measureText(line+' '+word).width>445){ctx.fillText(line,270,y,450);line='';y+=46}line=(line+' '+word).trim()}ctx.fillText(line,270,y,450);
+ seek.value=pos;play.textContent=(playing?L('Pause','Jeda'):L('Play','Putar'))+' · '+Math.floor(pos)+' / '+b.duration+' s'
+ }
+ function frame(t){if(!box.isConnected||!playing)return;if(last)pos=Math.min(b.duration,pos+(t-last)/1000);last=t;if(pos>=b.duration)playing=false;paint();if(playing)raf=requestAnimationFrame(frame)}
+ play.onclick=()=>{cancelAnimationFrame(raf);if(pos>=b.duration)pos=0;playing=!playing;last=0;paint();if(playing)raf=requestAnimationFrame(frame)};
+ seek.oninput=()=>{pos=+seek.value;paint()};paint();if(!p.autoSeen){p.autoSeen=true;requestAnimationFrame(()=>box.scrollIntoView({block:'start'}))}
+}
+const normalRender=render;
+render=function(){
+ $('autoPanel')?.remove();document.querySelectorAll('.autoFilm').forEach(x=>x.remove());document.body.classList.remove('autoBrief');
+ normalRender();
+ if(!s.project&&s.formatChosen&&video()&&cwDirector()==='auto'&&$('directorChoice')){
+ document.querySelector('.easy-budget-picker')?.remove();document.body.classList.add('autoBrief');
+ const panel=document.createElement('form');panel.id='autoPanel';$('directorChoice').after(panel);
+ if(job&&job.owner===s){$('directorChoice').querySelector('select').disabled=true;$('modebar').querySelectorAll('button').forEach(x=>x.disabled=true);runAuto(panel,job)}else{job=null;drawBrief(panel)}
+ }else if(s.project&&s.step===17&&productionNow()?.autoVideo&&(!easy()||active()==='final')&&!productionNow()?.requestingNote)autoPlayer(productionNow().autoVideo);
+};
 render();
 })();
