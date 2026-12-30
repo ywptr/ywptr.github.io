@@ -39,3 +39,17 @@
 .chat-quote .easy-subtitles{border:0;padding:0;margin:12px 0}.chat-quote legend{font-weight:bold}
 .chat-quote .easy-btns button{min-height:44px;white-space:normal}.chat-quote .primary{flex:1 1 100%}
 @media(max-width:480px){.easy-flow .chat-quote{padding:12px}.chat-quote .easy-subtitles{grid-template-columns:1fr}.chat-quote .easy-cost strong{margin-left:0;text-align:left}}
+
+.cutQA{scroll-margin-top:102px;border:1px solid #dbccf5;border-radius:17px;background:white;color:#302342;padding:16px;margin:0 0 14px;font-size:14px;line-height:1.5;overflow-wrap:anywhere;box-sizing:border-box;container-type:inline-size}
+.cutQA p{margin:7px 0 12px;color:#60546e}
+.cutQA .cutTop,.cutActions{display:flex;align-items:center;flex-wrap:wrap;gap:8px;justify-content:space-between}
+.cutTop strong{font-size:17px;color:#6024aa}
+.cutTop small{background:#f2eafe;color:#6425ad;padding:3px 9px;border-radius:12px}
+.cutNav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin:12px 0}
+.cutQA .cutNav button{display:block;color:#392454;text-align:left;font-size:13px;border:1px solid #e5dbee;background:white;padding:9px;border-radius:11px;white-space:normal;min-width:0;height:auto;line-height:1.4}
+.cutNav small{display:block;color:#695083;font-variant-numeric:tabular-nums}
+.cutQA .cutNav [aria-pressed=true]{background:#f4edff;border-color:#8041d9}
+.cutFocus{scroll-margin-top:102px;border-top:1px solid #ece5f6;padding-top:12px}
+.cutActions{justify-content:flex-start}
+.cutActions button{max-width:100%;white-space:normal;height:auto}
+@container(max-width:305px){.cutNav{grid-template-columns:1fr}.cutQA .cutNav button{padding:6px}.cutNav small{display:inline;margin-right:6px}}
