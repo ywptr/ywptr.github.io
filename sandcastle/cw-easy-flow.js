@@ -281,22 +281,29 @@ window.addEventListener('storage',e=>{if(!easy()||!s.project||!productionNow())r
 // Post-motion fixture. No provider, personal media, or billing requests.
 const reviewCases=()=>[
  ['00:10–00:15',L('Seating & table','Posisi duduk dan meja'),L('The table looks smaller and both actors sit too close.','Meja tampak mengecil dan posisi duduk terlalu dekat.'),L('Match the approved wide shot. Exclude rejected staging.','Ikuti posisi awal di master yang disetujui. Singkirkan komposisi yang ditolak.'),'M08 v003',true],
- ['00:27–00:33',L('Face continuity','Konsistensi wajah'),L('Naomi looks different as she turns. Check angle and expression.','Wajah Naomi terlihat berubah saat menoleh. Periksa sudut dan ekspresinya.'),L('Compare the approved portrait and Pilot A. Try one longer take with a stable gaze.','Bandingkan potret acuan dan Pilot A. Coba satu klip lebih panjang dengan tatapan stabil.'),'Pilot A',true],
- ['00:12–00:14',L('Dialogue sync','Sinkronisasi bibir'),L('Possible delay on the short reply. Check the first and last syllables.','Respons pendek mungkin terlambat. Periksa suku kata pertama dan terakhir.'),L('Align picture to the original voice. Listen again at normal speed.','Selaraskan gambar dengan suara asli. Periksa lagi pada kecepatan normal.'),'WAV · 24 fps',false],
+ ['00:27–00:33',L('Face continuity','Konsistensi wajah'),L('Naomi looks different as she turns. Check angle and expression.','Wajah Naomi terlihat berubah saat menoleh. Periksa sudut dan ekspresinya.'),L('Compare the approved portrait and Pilot A. Check approved framing before any new take.','Bandingkan potret acuan dan Pilot A. Cek framing yang disetujui sebelum mengambil ulang.'),'Pilot A',true],
+ ['00:26.18–28.34',L('Dialogue sync','Sinkronisasi bibir'),L('Sync unverified. Check speech against mouth movement throughout.','Sinkronisasi belum terverifikasi. Cocokkan suara dan gerak bibir sepanjang kalimat.'),L('Align picture to the original voice. Listen again at normal speed.','Selaraskan gambar dengan suara asli. Periksa lagi pada kecepatan normal.'),'WAV · 24 fps',false],
  ['00:50–00:54',L('Gaze & continuity','Tatapan dan kontinuitas'),L('Naomi looks toward the camera. A dark shoulder enters the shot.','Naomi menatap ke arah kamera. Bahu gelap muncul di depan.'),L('Keep her looking at Ethan. Use a clean angle through the final smile.','Pertahankan tatapan ke Ethan. Gunakan sudut tanpa bahu di depan hingga senyum terakhir.'),'R5.2',true]
 ];
 function cutState(){
  const t=productionNow()?.steps?.[14];
  if(!video()||!t?.items?.length||t.stale||!(s.step===17||s.step===14&&!easy()))return;
- return t.directorCheck??={index:0,decisions:{},version:1};
+ const d=t.directorCheck??={index:0,decisions:{},version:1};
+ d.spent??=0;d.takes??={};d.until??=Date.now()+850;
+ return d;
 }
 const pendingCut=d=>d&&reviewCases().some((_,i)=>!['keep','checked'].includes(d.decisions[i]));
 function cutPanel(d){
  const rows=reviewCases(),i=d.index,[time,title,issue,fix,ref,paid]=rows[i],status=d.decisions[i],done=rows.filter((_,j)=>['keep','checked'].includes(d.decisions[j])).length;
  const control=(a,label,css='soft')=>btn(label,'cut-'+a,css);
- return '<section class="card cutQA" aria-label="AI Director"><div class="cutTop"><strong>✦ '+L('AI Director review','Review AI Director')+'</strong><small>GPT · '+L('Simulation','Simulasi')+'</small></div><p>'+L('After video generation · EP02 example only. No analysis, media changes or charges.','Setelah video dibuat · Contoh EP02. Tidak ada analisis aktual, perubahan media atau biaya.')+'</p><div role="status"><b>'+done+'/4 '+L('reviewed','ditinjau')+'</b> · '+(done===4?L('Ready for your final decision','Siap untuk keputusan akhir'):L('Check before approval','Periksa sebelum menyetujui'))+'</div><div class="cutNav">'+rows.map(([t,name],j)=>'<button type="button" aria-pressed="'+(i===j)+'" data-act="cut-'+j+'"><small>'+(['keep','checked'].includes(d.decisions[j])?'✓ ':'')+t+'</small>'+name+'</button>').join('')+'</div><div class="cutFocus" tabindex="-1"><strong>'+title+' · '+ref+'</strong><p>'+issue+'</p><p><b>'+L('Suggested edit','Saran revisi')+'</b> · '+fix+'</p>'+
- (status==='plan'?'<p>'+L('One shot only. Keep all other footage and audio.','Hanya satu shot. Pertahankan klip lain dan audio.')+' '+(paid?L('Try reuse first. If a new take is needed, get a quote and separate approval.','Coba footage lama dulu. Klip baru perlu estimasi dan persetujuan biaya terpisah.'):L('Local trim · 0 new generation credits.','Edit lokal · 0 kredit generasi baru.'))+'</p>':status==='compare'?'<p>'+L('Before','Sebelum')+' · V1 → '+L('Candidate','Kandidat')+' V'+d.version+' · '+L('Text simulation. Check both cuts, speech and expression again.','Simulasi teks. Cek ulang kedua transisi, ucapan dan ekspresi.')+'</p>':status?'<p>'+ (status==='keep'?L('Original retained','Versi awal dipertahankan'):L('Revision reviewed','Revisi ditinjau'))+'</p>':'')+
- '<div class="cutActions">'+(status==='plan'?control('try',L('Simulate shot revision','Simulasikan revisi shot'),'primary')+control('undo',L('Cancel','Batal')):status==='compare'?control('check',L('Confirm recheck','Konfirmasi cek ulang'),'primary')+control('undo',L('Restore original','Pulihkan versi awal')):status?control('undo',L('Reopen','Tinjau ulang')):control('plan',L('Review fix & cost','Lihat revisi & biaya'),'primary')+control('keep',L('Keep original','Pertahankan versi awal')))+
+ if(d.until>Date.now()){
+  setTimeout(()=>{if(s.project&&cutState()===d)render()},d.until-Date.now()+20);
+  return '<section class="card cutQA" role="status">✦ GPT · '+L('Simulation · AI Director automatically checking the cut, faces and dialogue…','Simulasi · AI Director otomatis memeriksa shot, wajah dan dialog…')+'</section>'
+ }
+ const balance=50-d.spent;
+ return '<section class="card cutQA" aria-label="AI Director"><div class="cutTop"><strong>✦ '+L('Automatic AI Director review','Review otomatis AI Director')+'</strong><small>GPT · '+L('Simulation','Simulasi')+'</small></div><p>'+L('After video generation · EP02 example only. No analysis, media changes or charges.','Setelah video dibuat · Contoh EP02. Tidak ada analisis aktual, perubahan media atau biaya.')+'</p><p>'+L('Demo balance','Saldo simulasi')+' · '+balance+L(' credits. Every paid edit needs your approval.',' kredit. Setiap revisi berbayar perlu persetujuan Anda.')+'</p><div role="status"><b>'+done+'/4 '+L('reviewed','ditinjau')+'</b> · '+(done===4?L('Ready for your final decision','Siap untuk keputusan akhir'):L('Check before approval','Periksa sebelum menyetujui'))+'</div><div class="cutNav">'+rows.map(([t,name],j)=>'<button type="button" aria-pressed="'+(i===j)+'" data-act="cut-'+j+'"><small>'+(['keep','checked'].includes(d.decisions[j])?'✓ ':'')+t+'</small>'+name+'</button>').join('')+'</div><div class="cutFocus" tabindex="-1"><strong>'+title+' · '+ref+'</strong><p>'+issue+'</p><p><b>'+L('Suggested edit','Saran revisi')+'</b> · '+fix+'</p>'+
+ (status==='quote'?'<p><b>'+time+' · V1 · '+L('One new take · 12 demo credits','Satu take baru · 12 kredit simulasi')+'</b></p><p>'+(balance>=12?L('Remaining after approval','Sisa setelah persetujuan')+' · '+(balance-12):L('Insufficient credits','Kredit tidak cukup'))+' · '+L('No automatic retries. Restoring the original does not refund credits.','Tanpa percobaan ulang otomatis. Memulihkan versi awal tidak mengembalikan kredit.')+'</p>':status==='plan'?'<p>'+L('One shot only. Keep all other footage and audio.','Hanya satu shot. Pertahankan klip lain dan audio.')+' '+(paid?L('Try reuse first. If a new take is needed, get a quote and separate approval.','Coba footage lama dulu. Klip baru perlu estimasi dan persetujuan biaya terpisah.'):L('Local trim · 0 new generation credits.','Edit lokal · 0 kredit generasi baru.'))+'</p>':status==='compare'?'<p>'+L('Before','Sebelum')+' · V1 → '+L('Candidate','Kandidat')+' V'+d.takes[i]+' · '+L('Automatic recheck complete (simulation). Verify both cuts, speech and expression.','Cek ulang otomatis selesai (simulasi). Verifikasi kedua transisi, ucapan dan ekspresi.')+'</p>':status?'<p>'+ (status==='keep'?L('Original retained','Versi awal dipertahankan'):L('Revision reviewed','Revisi ditinjau'))+'</p>':'')+
+ '<div class="cutActions">'+(status==='quote'?control('undo',L('Decline · no charge','Tolak · tanpa biaya'))+(balance>=12?control('approve-'+d.token,L('Approve 12 credits & revise','Setujui 12 kredit & revisi'),'primary'):''):status==='plan'?(paid?control('quote',L('Review cost','Tinjau biaya'),'primary'):control('try',L('Simulate local fix · 0 credits','Simulasikan edit lokal · 0 kredit'),'primary'))+control('undo',L('Cancel','Batal')):status==='compare'?control('check',L('Confirm recheck','Konfirmasi cek ulang'),'primary')+control('undo',L('Restore original','Pulihkan versi awal')):status?control('undo',L('Reopen','Tinjau ulang')):control('plan',L('Review fix & cost','Lihat revisi & biaya'),'primary')+control('keep',L('Keep original','Pertahankan versi awal')))+
  (status&&done<4&&['keep','checked'].includes(status)?control('next',L('Next finding','Temuan berikutnya')):'')+'</div></div></section>'
 }
 const beforeCutRender=render;
@@ -316,11 +323,17 @@ run=function(a){
  const d=s.project&&cutState();
  if(d&&a.startsWith('cut-')){
   const op=a.slice(4),i=d.index;
-  if(/^[0-3]$/.test(op))d.index=Number(op);
+  if(d.until>Date.now())return;
+  const paid=reviewCases()[i][5],state=d.decisions[i];
+  if(/^[0-3]$/.test(op)){if(state==='quote')delete d.decisions[i];d.index=Number(op)}
   else if(op==='next')d.index=Math.max(0,reviewCases().findIndex((_,j)=>!['keep','checked'].includes(d.decisions[j])));
   else if(op==='undo')delete d.decisions[i];
   else if(op==='plan'||op==='keep')d.decisions[i]=op;
-  else if(op==='try'&&d.decisions[i]==='plan'){d.decisions[i]='compare';d.version++}
+  else if(op==='quote'&&paid&&state==='plan'){d.token=i+'-'+d.version+'-'+Date.now();d.decisions[i]='quote'}
+  else if((!paid&&op==='try'&&state==='plan')||(paid&&state==='quote'&&d.token&&op==='approve-'+d.token&&d.spent+12<=50)){
+   delete d.token;if(paid)d.spent+=12;
+   d.decisions[i]='compare';d.takes[i]=++d.version;d.until=Date.now()+750;
+  }
   else if(op==='check'&&d.decisions[i]==='compare')d.decisions[i]='checked';
   productionNow().finished=false;render();snapshot();
   document.querySelector('.cutFocus')?.focus();return;
